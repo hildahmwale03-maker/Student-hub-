@@ -74,7 +74,7 @@
         <div class="card study" onclick="show('study')" style="cursor:pointer"><div class="emoji">📚</div><h3>Study</h3><p>Math exam in 6 days<br>Study 45 min today</p><span class="pill">⏱ 45 min planned</span></div>
         <div class="card tasks"><div class="emoji">📝</div><h3>Tasks</h3><p><span id="homeTaskSummary">1 due tomorrow<br>2 upcoming</span></p><span class="pill" onclick="show('tasks')" style="cursor:pointer">📅 View tasks</span></div>
         <div class="card money" onclick="show('money')" style="cursor:pointer"><div class="emoji">💰</div><h3>Money</h3><p>Weekly budget<br>K120 / K200 spent</p><span class="pill">60% used</span></div>
-        <div class="card opp" onclick="alert('Opportunities section coming soon.')" style="cursor:pointer"><div class="emoji">💼</div><h3>Opportunities</h3><p>3 new for you<br>Scholarships & jobs</p><span class="pill">View opportunities</span></div>
+        <div class="card opp" onclick="show('opportunities')" style="cursor:pointer"><div class="emoji">💼</div><h3>Opportunities</h3><p>Scholarship and career search tools</p><span class="pill">Explore opportunities</span></div>
       </div>
 
       <div class="section-title"><h2>Quick actions</h2></div>
@@ -82,7 +82,7 @@
         <button onclick="show('study')"><span>📖</span>Study</button>
         <button onclick="show('tasks')"><span>➕</span>Add Task</button>
         <button onclick="show('money')"><span>💵</span>Expense</button>
-        <button onclick="alert('Goals section coming soon.')"><span>🎯</span>Goal</button>
+        <button onclick="show('goals')"><span>🎯</span>Goal</button>
         <button onclick="show('assistant')"><span>🤖</span>AI Help</button>
       </div>
 
@@ -229,8 +229,30 @@
     </section>
 
     <section id="money" class="screen">
-      <button class="back" onclick="show('home')">← Home</button><h2>💰 Money</h2>
-      <div class="card money"><h3>Weekly budget</h3><p>K200 total · K120 spent · K80 remaining</p><div class="progress"><div class="bar" style="width:60%"></div></div></div>
+      <button class="back" onclick="show('home')">← Home</button><h2>💰 Student Budget</h2>
+      <div class="card money" style="min-height:auto">
+        <h3>Weekly budget (ZMW)</h3>
+        <label for="budgetLimit">Your weekly limit (K)</label>
+        <input id="budgetLimit" type="number" min="0" step="0.01" value="200" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin:9px 0">
+        <button onclick="saveBudget()" style="border:0;border-radius:12px;padding:11px 15px;background:#7137e8;color:white;font-weight:bold">Save budget</button>
+        <div class="grid" style="margin-top:14px">
+          <div class="row"><div><small>Spent</small><br><b id="budgetSpent">K0.00</b></div></div>
+          <div class="row"><div><small>Remaining</small><br><b id="budgetRemaining">K200.00</b></div></div>
+        </div>
+        <div class="progress" style="margin-top:12px"><div id="budgetBar" class="bar" style="width:0%"></div></div>
+        <p id="budgetStatus" aria-live="polite">Add your expenses to track your budget.</p>
+      </div>
+      <div class="card" style="min-height:auto">
+        <h3 style="margin-top:0">＋ Record an expense</h3>
+        <input id="expenseName" placeholder="What did you spend on?" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px">
+        <input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Amount in kwacha (K)" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:9px">
+        <select id="expenseCategory" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:9px">
+          <option>Food</option><option>Transport</option><option>School supplies</option><option>Airtime & data</option><option>Other</option>
+        </select>
+        <button onclick="addExpense()" style="width:100%;margin-top:10px;border:0;border-radius:14px;padding:13px;background:#7137e8;color:#fff;font-weight:bold">Add expense</button>
+      </div>
+      <div class="section-title"><h2>Recent expenses</h2></div>
+      <div id="expenseList" class="list"><p style="color:#777">No expenses recorded yet.</p></div>
     </section>
 
     <section id="profile" class="screen">
@@ -243,10 +265,39 @@
         <p id="saveMessage" style="color:#7137e8;font-size:13px"></p>
       </div>
       <div class="list">
-        <div class="row"><b>My goals</b><span>→</span></div>
+        <button class="row" onclick="show('goals')" style="width:100%;text-align:left"><b>🎯 My goals</b><span>→</span></button>
+        <button class="row" onclick="show('opportunities')" style="width:100%;text-align:left"><b>💼 Opportunities</b><span>→</span></button>
         <div class="row"><b>Subjects</b><span>→</span></div>
-        <div class="row"><b>Settings</b><span>→</span></div>
+        <div class="row"><b>Settings</b><span>Saved on this device</span></div>
       </div>
+    </section>
+
+    <section id="goals" class="screen">
+      <button class="back" onclick="show('home')">← Home</button>
+      <h2>🎯 My Goals</h2>
+      <div class="card" style="min-height:auto">
+        <h3 style="margin-top:0">＋ Add a goal</h3>
+        <input id="goalName" placeholder="What do you want to achieve?" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px">
+        <input id="goalTarget" type="number" min="1" step="1" placeholder="Target steps (e.g. 10)" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:9px">
+        <button onclick="addGoal()" style="width:100%;margin-top:10px;border:0;border-radius:14px;padding:13px;background:#7137e8;color:#fff;font-weight:bold">Create goal</button>
+      </div>
+      <div class="section-title"><h2>Your goals</h2></div>
+      <div id="goalList" class="list"><p style="color:#777">No goals yet. Add one above to get started.</p></div>
+    </section>
+
+    <section id="opportunities" class="screen">
+      <button class="back" onclick="show('home')">← Home</button>
+      <h2>💼 Opportunities</h2>
+      <div class="card opp" style="min-height:auto">
+        <h3 style="margin-top:0">Find scholarships and student opportunities</h3>
+        <p>Use these starting points to research current opportunities. Check eligibility, deadlines, and official requirements before applying. Student Hub does not verify or endorse individual listings.</p>
+      </div>
+      <div class="list">
+        <a class="row" href="https://www.zambian-scholarships.com/" target="_blank" rel="noopener"><div><b>Scholarship search</b><br><small>Look for scholarship announcements and confirm details with the provider.</small></div><span>↗</span></a>
+        <a class="row" href="https://www.zamportal.gov.zm/" target="_blank" rel="noopener"><div><b>Zambia government services</b><br><small>Check official government information and notices.</small></div><span>↗</span></a>
+        <a class="row" href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener"><div><b>Internships and jobs</b><br><small>Search for internships, attachments, and entry-level roles.</small></div><span>↗</span></a>
+      </div>
+      <p style="font-size:12px;color:#777;margin-top:14px">Always be cautious of application fees, requests for passwords, or offers that promise guaranteed awards.</p>
     </section>
   </main>
 
@@ -343,6 +394,7 @@ function completeStudy(btn){
   row.style.opacity = '.6';
   completedMinutes += parseInt(row.querySelector('small').textContent);
   if(completedMinutes > 45) completedMinutes = 45;
+  localStorage.setItem('studentHubStudyMinutes', String(completedMinutes));
   document.getElementById('progressText').textContent = completedMinutes + ' / 45 minutes completed';
   document.getElementById('studyProgress').style.width = Math.round(completedMinutes/45*100) + '%';
 }
@@ -395,6 +447,77 @@ function generatePlan(){
 
 
 
+const BUDGET_KEY = 'studentHubBudget';
+const EXPENSE_KEY = 'studentHubExpenses';
+const GOALS_KEY = 'studentHubGoals';
+function readStore(key, fallback){try{return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));}catch(e){return fallback;}}
+function money(n){return 'K'+Number(n||0).toFixed(2);}
+function getExpenses(){return readStore(EXPENSE_KEY,[]);}
+function renderBudget(){
+  const budget=Number(localStorage.getItem(BUDGET_KEY) || 200);
+  const expenses=getExpenses();
+  const spent=expenses.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const remaining=budget-spent;
+  const limit=document.getElementById('budgetLimit');
+  if(limit && document.activeElement!==limit) limit.value=budget;
+  document.getElementById('budgetSpent').textContent=money(spent);
+  document.getElementById('budgetRemaining').textContent=money(remaining);
+  document.getElementById('budgetBar').style.width=Math.min(100,budget>0?spent/budget*100:0)+'%';
+  document.getElementById('budgetStatus').textContent=remaining<0?'You are over budget by '+money(Math.abs(remaining))+'.':remaining===0?'You have used your full budget.':'You have '+money(remaining)+' left in your budget.';
+  const list=document.getElementById('expenseList');
+  list.innerHTML='';
+  if(!expenses.length){list.innerHTML='<p style="color:#777">No expenses recorded yet.</p>';return;}
+  expenses.slice().reverse().forEach((item,index)=>{
+    const row=document.createElement('div');row.className='row';
+    const info=document.createElement('div');const name=document.createElement('b');name.textContent=item.name;
+    const small=document.createElement('small');small.textContent=item.category+' · '+item.date;
+    info.append(name,document.createElement('br'),small);
+    const amount=document.createElement('b');amount.textContent=money(item.amount);
+    const remove=document.createElement('button');remove.textContent='Delete';remove.setAttribute('aria-label','Delete '+item.name);
+    remove.style.cssText='border:0;border-radius:10px;padding:8px;background:#fff0f0;margin-left:8px';
+    remove.onclick=()=>{const all=getExpenses();all.splice(all.length-1-index,1);localStorage.setItem(EXPENSE_KEY,JSON.stringify(all));renderBudget();};
+    row.append(info,amount,remove);list.appendChild(row);
+  });
+}
+function saveBudget(){
+  const value=Number(document.getElementById('budgetLimit').value);
+  if(!Number.isFinite(value)||value<0){alert('Enter a valid budget amount.');return;}
+  localStorage.setItem(BUDGET_KEY,String(value));renderBudget();
+}
+function addExpense(){
+  const name=document.getElementById('expenseName').value.trim();
+  const amount=Number(document.getElementById('expenseAmount').value);
+  const category=document.getElementById('expenseCategory').value;
+  if(!name||!Number.isFinite(amount)||amount<=0){alert('Enter an expense name and a valid amount.');return;}
+  const expenses=getExpenses();expenses.push({name,amount,category,date:new Date().toLocaleDateString()});
+  localStorage.setItem(EXPENSE_KEY,JSON.stringify(expenses));
+  document.getElementById('expenseName').value='';document.getElementById('expenseAmount').value='';
+  renderBudget();
+}
+function getGoals(){return readStore(GOALS_KEY,[]);}
+function renderGoals(){
+  const list=document.getElementById('goalList');if(!list)return;
+  const goals=getGoals();list.innerHTML='';
+  if(!goals.length){list.innerHTML='<p style="color:#777">No goals yet. Add one above to get started.</p>';return;}
+  goals.forEach((goal,index)=>{
+    const row=document.createElement('div');row.className='card';row.style.minHeight='auto';
+    const title=document.createElement('h3');title.textContent=goal.name;
+    const progress=document.createElement('p');progress.textContent=goal.steps+' of '+goal.target+' steps completed';
+    const bar=document.createElement('div');bar.className='progress';const fill=document.createElement('div');fill.className='bar';fill.style.width=Math.min(100,goal.steps/goal.target*100)+'%';bar.appendChild(fill);
+    const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:12px;flex-wrap:wrap';
+    const add=document.createElement('button');add.textContent='＋ Add a step';add.disabled=goal.steps>=goal.target;add.onclick=()=>{const all=getGoals();all[index].steps=Math.min(all[index].target,all[index].steps+1);localStorage.setItem(GOALS_KEY,JSON.stringify(all));renderGoals();};
+    const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{const all=getGoals();all.splice(index,1);localStorage.setItem(GOALS_KEY,JSON.stringify(all));renderGoals();};
+    actions.append(add,del);row.append(title,progress,bar,actions);list.appendChild(row);
+  });
+}
+function addGoal(){
+  const name=document.getElementById('goalName').value.trim();
+  const target=Number(document.getElementById('goalTarget').value);
+  if(!name||!Number.isInteger(target)||target<1){alert('Enter a goal and a whole-number target of at least 1.');return;}
+  const goals=getGoals();goals.push({name,target,steps:0});localStorage.setItem(GOALS_KEY,JSON.stringify(goals));
+  document.getElementById('goalName').value='';document.getElementById('goalTarget').value='';renderGoals();
+}
+
 const STORAGE_KEY = 'studentHubProfile';
 
 function loadProfile(){
@@ -416,7 +539,7 @@ function saveProfile(){
   document.getElementById('saveMessage').textContent = '✓ Profile saved on this device.';
 }
 
-window.addEventListener('DOMContentLoaded', function(){ loadProfile(); renderSavedTasks(); updateTaskCount(); updateUnifiedDashboard(); });
+window.addEventListener('DOMContentLoaded', function(){ loadProfile(); renderSavedTasks(); updateTaskCount(); updateUnifiedDashboard(); renderBudget(); renderGoals(); });
 
 let selectedAIAction = 'Explain it';
 
