@@ -1,0 +1,11 @@
+{
+  "name": "Student Hub",
+  "short_name": "Student Hub",
+  "description": "A simple workspace for study planning, assignments, practice and student budgeting.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#7137e8",
+  "orientation": "portrait"
+}
