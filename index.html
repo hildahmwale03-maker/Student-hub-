@@ -4,7 +4,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Student Hub Prototype</title>
+<title>Student Hub</title>
+<meta name="theme-color" content="#7137e8">
+<meta name="description" content="Study planning, assignments, goals and student budgeting.">
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#171923}
@@ -33,6 +35,7 @@
   .back{border:0;background:none;font-size:16px;margin:10px 0}
   button,.card,.pill,.row{-webkit-tap-highlight-color:transparent}button,.pill{touch-action:manipulation}
 .searchbox{display:none;margin:0 18px 12px}.searchbox.show{display:block}.searchbox input{width:100%;padding:13px 15px;border:1px solid #ddd;border-radius:14px;font-size:15px}#searchResults{font-size:13px;color:#666;margin:8px 2px 0}
+input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b99aff;outline-offset:2px}button:disabled{opacity:.55;cursor:not-allowed}.muted{color:#707484;font-size:13px}.danger{background:#fff0f0!important;color:#a32020!important;border:1px solid #ffd6d6!important}
 </style>
 </head>
 <body>
@@ -267,11 +270,18 @@
       <div class="list">
         <button class="row" onclick="show('goals')" style="width:100%;text-align:left"><b>🎯 My goals</b><span>→</span></button>
         <button class="row" onclick="show('opportunities')" style="width:100%;text-align:left"><b>💼 Opportunities</b><span>→</span></button>
-        <div class="row"><b>Subjects</b><span>→</span></div>
+        <button class="row" onclick="show('subjects')" style="width:100%;text-align:left"><b>📚 My subjects</b><span>→</span></button>
         <div class="row"><b>Settings</b><span>Saved on this device</span></div>
+        <div class="card" style="min-height:auto;margin-top:14px"><h3 style="margin-top:0">Your data</h3><p class="muted">Your information is stored in this browser on this device. Back it up before changing phones.</p><button onclick="exportData()" style="border:0;border-radius:12px;padding:11px 14px;background:#7137e8;color:#fff;font-weight:bold">⬇ Back up my data</button> <button onclick="document.getElementById('importFile').click()" style="border:1px solid #ddd;border-radius:12px;padding:11px 14px;background:#fff">⬆ Restore backup</button><input id="importFile" type="file" accept="application/json,.json" hidden onchange="importData(event)"><p id="backupMessage" class="muted" aria-live="polite"></p><button class="danger" onclick="clearAppData()" style="border-radius:12px;padding:10px 12px">Clear all app data</button></div>
       </div>
     </section>
 
+
+    <section id="subjects" class="screen">
+      <button class="back" onclick="show('profile')">← Profile</button><h2>📚 My Subjects</h2>
+      <div class="card" style="min-height:auto"><h3 style="margin-top:0">＋ Add a subject</h3><input id="subjectName" placeholder="e.g. Biology" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px"><input id="subjectNote" placeholder="Optional note or topic" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:9px"><button onclick="addSubject()" style="width:100%;margin-top:10px;border:0;border-radius:14px;padding:13px;background:#7137e8;color:#fff;font-weight:bold">Add subject</button></div>
+      <div id="subjectList" class="list" style="margin-top:14px"></div>
+    </section>
     <section id="goals" class="screen">
       <button class="back" onclick="show('home')">← Home</button>
       <h2>🎯 My Goals</h2>
@@ -322,6 +332,8 @@ function show(id){
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   const map={home:0,study:1,tasks:2,money:3,profile:4};
   if(map[id]!==undefined) document.querySelectorAll('nav button')[map[id]].classList.add('active');
+  if(id==="subjects") renderSubjects();
+  if(id==="money") renderBudget();
   window.scrollTo(0,0);
 }
 
@@ -518,6 +530,10 @@ function addGoal(){
   document.getElementById('goalName').value='';document.getElementById('goalTarget').value='';renderGoals();
 }
 
+const SUBJECT_KEY="studentHubSubjects";
+function getSubjects(){return readStore(SUBJECT_KEY,[]);}
+function renderSubjects(){const list=document.getElementById("subjectList");if(!list)return;const items=getSubjects();list.innerHTML="";if(!items.length){list.innerHTML="<p class=muted>No subjects added yet.</p>";return;}items.forEach((item,i)=>{const row=document.createElement("div");row.className="row";const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.name;const note=document.createElement("small");note.textContent=item.note||"No note added";info.append(title,document.createElement("br"),note);const del=document.createElement("button");del.textContent="Delete";del.className="danger";del.onclick=()=>{const all=getSubjects();all.splice(i,1);localStorage.setItem(SUBJECT_KEY,JSON.stringify(all));renderSubjects();};row.append(info,del);list.appendChild(row);});}
+function addSubject(){const name=document.getElementById("subjectName").value.trim();const note=document.getElementById("subjectNote").value.trim();if(!name){alert("Enter a subject name.");return;}const items=getSubjects();items.push({name,note});localStorage.setItem(SUBJECT_KEY,JSON.stringify(items));document.getElementById("subjectName").value="";document.getElementById("subjectNote").value="";renderSubjects();}
 const STORAGE_KEY = 'studentHubProfile';
 
 function loadProfile(){
@@ -539,8 +555,12 @@ function saveProfile(){
   document.getElementById('saveMessage').textContent = '✓ Profile saved on this device.';
 }
 
-window.addEventListener('DOMContentLoaded', function(){ loadProfile(); renderSavedTasks(); updateTaskCount(); updateUnifiedDashboard(); renderBudget(); renderGoals(); });
+window.addEventListener('DOMContentLoaded', function(){ loadProfile(); renderSavedTasks(); updateTaskCount(); updateUnifiedDashboard(); renderBudget(); renderGoals(); renderSubjects(); });
 
+
+function exportData(){const keys=["studentHubProfile","studentHubTasks","studentHubStudyMinutes","studentHubBudget","studentHubExpenses","studentHubGoals","studentHubSubjects"];const data={app:"Student Hub",version:1,exportedAt:new Date().toISOString(),data:{}};keys.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data.data[k]=v;});const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="student-hub-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);document.getElementById("backupMessage").textContent="Backup downloaded. Keep it somewhere safe.";}
+function importData(event){const file=event.target.files&&event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const backup=JSON.parse(reader.result);if(!backup||backup.app!=="Student Hub"||!backup.data||typeof backup.data!=="object")throw new Error("This is not a Student Hub backup.");const allowed=["studentHubProfile","studentHubTasks","studentHubStudyMinutes","studentHubBudget","studentHubExpenses","studentHubGoals","studentHubSubjects"];if(!confirm("Restore this backup? Matching Student Hub data on this device will be replaced."))return;allowed.forEach(k=>{if(Object.prototype.hasOwnProperty.call(backup.data,k))localStorage.setItem(k,String(backup.data[k]));});loadProfile();renderSavedTasks();updateTaskCount();renderBudget();renderGoals();renderSubjects();document.getElementById("backupMessage").textContent="Backup restored successfully.";}catch(err){alert(err.message||"Could not read this backup.");}finally{event.target.value="";}};reader.readAsText(file);}
+function clearAppData(){if(!confirm("This permanently clears Student Hub data saved in this browser. Download a backup first if you may need it. Continue?"))return;["studentHubProfile","studentHubTasks","studentHubStudyMinutes","studentHubBudget","studentHubExpenses","studentHubGoals","studentHubSubjects"].forEach(k=>localStorage.removeItem(k));location.reload();}
 let selectedAIAction = 'Explain it';
 
 function aiPrompt(action){
@@ -577,7 +597,7 @@ function askAI(){
   } else if(/photosynthesis/i.test(clean)){
     explanation = 'Photosynthesis is the process plants use to make food. Plants use sunlight, water and carbon dioxide to make glucose, and oxygen is released as a by-product.';
   } else {
-    explanation = 'Student Hub can explain this topic, but this offline version does not yet have a full AI connection. Try a topic such as Algebra or Photosynthesis, or we can connect Student Hub to a real AI service next.';
+    explanation = 'This version is currently offline and does not have a live AI service connected. Try adding a subject, making flashcards, or using the practice quiz. A live AI tutor needs a secure server connection; a private API key must never be placed in this public app.';
   }
 
   response.style.display='block';

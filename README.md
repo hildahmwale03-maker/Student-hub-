@@ -1,23 +1,27 @@
 # Student Hub
 
-A mobile-friendly student workspace with a study planner, assignment tracker, practice quiz, flashcards, profile, and a simple budget overview.
+Mobile-friendly student workspace published with GitHub Pages.
 
-## Run locally
+## Features
+- Study planner and focus timer
+- Assignment and deadline tracker
+- Practice quiz and flashcards
+- Student budget and expense tracker (Zambian kwacha)
+- Personal goals and subject list
+- Scholarship and opportunity starting points
+- Local profile and automatic saving
+- JSON backup and restore
+- Installable app shell and offline caching
 
-Open `index.html` in a browser. The app is built with plain HTML, CSS, and JavaScript.
+## Open the app
+https://hildahmwale03-maker.github.io/Student-hub-/
 
-## Publish with GitHub Pages
+## Important notes
+- Data is saved in browser storage on the device you use. It does not automatically sync between phones or browsers.
+- Use Profile → Back up my data before changing devices. Restore the JSON backup on the other device.
+- Offline mode caches the app shell; external links need an internet connection.
+- The AI Study Assistant currently provides limited offline help only. A live AI tutor requires a secure server-side integration. Never put a private API key in this public repository.
+- Scholarship and job links are starting points, not verified listings. Check eligibility and deadlines with the provider and beware of fees or scams.
 
-1. In this repository, open **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. The workflow in `.github/workflows/pages.yml` deploys automatically whenever changes are pushed to `main`.
-4. The project site URL is:
-
-   https://hildahmwale03-maker.github.io/Student-hub-/
-
-## Notes
-
-- Tasks and profile information are stored in the browser on the device using local storage. They are not synced between devices.
-- The AI Study Assistant is currently a prototype interface; it does not connect to an AI service.
-- The budget screen is a sample display and should be updated with real entries before relying on it.
-- Google Search Console verification file should remain in the repository.
+## Deployment
+GitHub Actions deploys the root of the main branch to GitHub Pages.
