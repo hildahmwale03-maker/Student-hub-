@@ -260,6 +260,16 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
 
     <section id="profile" class="screen">
       <button class="back" onclick="show('home')">← Home</button><h2>👤 Profile</h2>
+      <div class="card" style="min-height:auto;margin-bottom:14px">
+        <h3 style="margin-top:0">🔐 Student account</h3>
+        <p class="muted">Create an account or sign in to prepare your Student Hub profile for secure cloud storage. Supabase setup is required before account actions work.</p>
+        <p id="accountStatus" class="muted" aria-live="polite">Account service is not configured yet.</p>
+        <label for="accountEmail">Email address</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:6px">
+        <label for="accountPassword" style="display:block;margin-top:10px">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:6px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button onclick="studentSignUp()" style="border:0;border-radius:12px;padding:12px;background:#7137e8;color:#fff;font-weight:bold">Create account</button><button onclick="studentSignIn()" style="border:1px solid #ddd;border-radius:12px;padding:12px;background:#fff;font-weight:bold">Sign in</button></div>
+        <button onclick="studentResetPassword()" style="width:100%;margin-top:8px;border:1px solid #ddd;border-radius:12px;padding:11px;background:#fff">Forgot password?</button>
+        <button id="accountSignOut" onclick="studentSignOut()" hidden style="width:100%;margin-top:8px;border:0;border-radius:12px;padding:11px;background:#fff0f0">Sign out</button>
+      </div>
       <div class="card" style="min-height:auto">
         <h3 style="margin-top:0">Student profile</h3>
         <input id="profileName" placeholder="Your name" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px">
@@ -302,11 +312,19 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
         <h3 style="margin-top:0">Find scholarships and student opportunities</h3>
         <p>Use these starting points to research current opportunities. Check eligibility, deadlines, and official requirements before applying. Student Hub does not verify or endorse individual listings.</p>
       </div>
-      <div class="list">
-        <a class="row" href="https://www.zambian-scholarships.com/" target="_blank" rel="noopener"><div><b>Scholarship search</b><br><small>Look for scholarship announcements and confirm details with the provider.</small></div><span>↗</span></a>
+      <div class="card" style="min-height:auto;margin:14px 0"><h3 style="margin-top:0">＋ Save a scholarship or opportunity</h3>
+        <input id="oppName" placeholder="Scholarship / opportunity name" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:12px">
+        <input id="oppProvider" placeholder="Provider / organization" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;margin-top:8px">
+        <input id="oppDeadline" type="date" aria-label="Application deadline" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;margin-top:8px">
+        <input id="oppLink" type="url" placeholder="Official application URL (https://...)" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;margin-top:8px">
+        <textarea id="oppNotes" placeholder="Eligibility notes / documents needed" style="width:100%;min-height:72px;padding:12px;border:1px solid #ddd;border-radius:12px;margin-top:8px"></textarea>
+        <button onclick="addOpportunity()" style="width:100%;margin-top:10px;border:0;border-radius:12px;padding:12px;background:#7137e8;color:#fff;font-weight:bold">Save opportunity</button></div>
+      <div class="section-title"><h2>My saved opportunities</h2></div><input id="oppSearch" type="search" oninput="renderOpportunities()" placeholder="Filter saved opportunities..." style="width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;margin-bottom:10px">
+      <div id="opportunityList" class="list"><p class="muted">No saved opportunities yet.</p></div>
+      <div class="section-title"><h2>Scholarship & career search</h2></div><div class="list">
+        <a class="row" href="https://www.zambian-scholarships.com/" target="_blank" rel="noopener"><div><b>Scholarship search</b><br><small>Search announcements, then confirm deadlines and eligibility with the provider.</small></div><span>↗</span></a>
         <a class="row" href="https://www.zamportal.gov.zm/" target="_blank" rel="noopener"><div><b>Zambia government services</b><br><small>Check official government information and notices.</small></div><span>↗</span></a>
-        <a class="row" href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener"><div><b>Internships and jobs</b><br><small>Search for internships, attachments, and entry-level roles.</small></div><span>↗</span></a>
-      </div>
+        <a class="row" href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener"><div><b>Internships and jobs</b><br><small>Search for internships, attachments, and entry-level roles.</small></div><span>↗</span></a></div>
       <p style="font-size:12px;color:#777;margin-top:14px">Always be cautious of application fees, requests for passwords, or offers that promise guaranteed awards.</p>
     </section>
   </main>
@@ -319,6 +337,26 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
     <button onclick="show('profile')"><span class="navicon">👤</span>Profile</button>
   </nav>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='YOUR_SUPABASE_PROJECT_URL';
+const SUPABASE_ANON_KEY='YOUR_SUPABASE_ANON_PUBLIC_KEY';
+let studentSupabase=null;
+function accountMessage(message){const el=document.getElementById('accountStatus');if(el)el.textContent=message;}
+function initStudentAccounts(){
+ if(!window.supabase||SUPABASE_URL.startsWith('YOUR_')||SUPABASE_ANON_KEY.startsWith('YOUR_')){accountMessage('Supabase is not connected yet. Add your project URL and anon/public key after setup.');return;}
+ studentSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ studentSupabase.auth.getSession().then(({data,error})=>{if(error)accountMessage(error.message);else updateAccountUI(data.session);});
+ studentSupabase.auth.onAuthStateChange((_event,session)=>updateAccountUI(session));
+}
+function updateAccountUI(session){const out=document.getElementById('accountSignOut');if(session){accountMessage('Signed in as '+session.user.email+'.');if(out)out.hidden=false;const meta=session.user.user_metadata||{},input=document.getElementById('profileName');if(input&&!input.value&&meta.display_name)input.value=meta.display_name;}else{accountMessage('You are not signed in.');if(out)out.hidden=true;}}
+async function studentSignUp(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value,displayName=document.getElementById('profileName').value.trim();if(!email||password.length<8){accountMessage('Enter a valid email and a password with at least 8 characters.');return;}const {data,error}=await studentSupabase.auth.signUp({email,password,options:{data:{display_name:displayName}}});accountMessage(error?'Could not create account: '+error.message:(data.session?'Account created and signed in.':'Account created. Check your email for the confirmation link.'));}
+async function studentSignIn(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;const {data,error}=await studentSupabase.auth.signInWithPassword({email,password});accountMessage(error?'Sign-in failed: '+error.message:'Signed in as '+data.user.email+'.');}
+async function studentResetPassword(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim();if(!email){accountMessage('Enter your email address first.');return;}const {error}=await studentSupabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});accountMessage(error?'Could not send reset email: '+error.message:'Password reset email requested. Check your inbox and spam folder.');}
+async function studentSignOut(){if(!studentSupabase)return;const {error}=await studentSupabase.auth.signOut();accountMessage(error?'Sign-out failed: '+error.message:'You have signed out.');}
+window.addEventListener('DOMContentLoaded',initStudentAccounts);
+</script>
+
 <script>
 function toggleSearch(){const b=document.getElementById("searchBox");b.classList.toggle("show");if(b.classList.contains("show"))document.getElementById("searchInput").focus();}
 function performSearch(q){q=(q||"").trim().toLowerCase();const r=document.getElementById("searchResults");if(!q){r.textContent="";return;}const els=[...document.querySelectorAll("main h2,main h3,main p,main .row,main .rec,main .card")];let n=0;els.forEach(e=>{if((e.textContent||"").toLowerCase().includes(q))n++;});r.textContent=n?`${n} matching section${n===1?"":"s"} found`:"No matching section found";}
@@ -334,6 +372,7 @@ function show(id){
   if(map[id]!==undefined) document.querySelectorAll('nav button')[map[id]].classList.add('active');
   if(id==="subjects") renderSubjects();
   if(id==="money") renderBudget();
+  if(id==="opportunities") renderOpportunities();
   window.scrollTo(0,0);
 }
 
@@ -459,6 +498,28 @@ function generatePlan(){
 
 
 
+const OPPORTUNITY_KEY='studentHubOpportunities';
+function getOpportunities(){return readStore(OPPORTUNITY_KEY,[]);}
+function addOpportunity(){
+ const name=document.getElementById('oppName').value.trim(),provider=document.getElementById('oppProvider').value.trim(),deadline=document.getElementById('oppDeadline').value,link=document.getElementById('oppLink').value.trim(),notes=document.getElementById('oppNotes').value.trim();
+ if(!name){alert('Enter the opportunity name.');return;}if(link&&!/^https:\/\//i.test(link)){alert('Use a secure official link beginning with https://');return;}
+ const all=getOpportunities();all.push({id:Date.now(),name,provider,deadline,link,notes,status:'Interested'});localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(all));
+ ['oppName','oppProvider','oppDeadline','oppLink','oppNotes'].forEach(id=>document.getElementById(id).value='');renderOpportunities();
+}
+function renderOpportunities(){
+ const list=document.getElementById('opportunityList');if(!list)return;const query=(document.getElementById('oppSearch')?.value||'').toLowerCase();
+ const all=getOpportunities().filter(o=>(o.name+' '+o.provider+' '+o.notes).toLowerCase().includes(query));list.textContent='';
+ if(!all.length){const p=document.createElement('p');p.className='muted';p.textContent='No matching saved opportunities.';list.appendChild(p);return;}
+ all.forEach(item=>{const card=document.createElement('div');card.className='card';card.style.minHeight='auto';const title=document.createElement('h3');title.textContent=item.name;
+ const detail=document.createElement('p');detail.textContent=[item.provider,item.deadline?'Deadline: '+item.deadline:'No deadline entered',item.notes].filter(Boolean).join(' · ');
+ const status=document.createElement('select');status.style.cssText='width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin-top:10px';
+ ['Interested','Preparing application','Applied','Awarded','Not proceeding'].forEach(s=>{const op=document.createElement('option');op.value=s;op.textContent=s;if(s===item.status)op.selected=true;status.appendChild(op);});
+ status.onchange=()=>{const data=getOpportunities(),found=data.find(o=>o.id===item.id);if(found){found.status=status.value;localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(data));}};
+ const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';if(item.link){const a=document.createElement('a');a.href=item.link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open application ↗';actions.appendChild(a);}
+ const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{if(!confirm('Remove this saved opportunity?'))return;localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(getOpportunities().filter(o=>o.id!==item.id)));renderOpportunities();};
+ actions.appendChild(del);card.append(title,detail,status,actions);list.appendChild(card);});
+}
+
 const BUDGET_KEY = 'studentHubBudget';
 const EXPENSE_KEY = 'studentHubExpenses';
 const GOALS_KEY = 'studentHubGoals';
@@ -485,11 +546,22 @@ function renderBudget(){
     const small=document.createElement('small');small.textContent=item.category+' · '+item.date;
     info.append(name,document.createElement('br'),small);
     const amount=document.createElement('b');amount.textContent=money(item.amount);
-    const remove=document.createElement('button');remove.textContent='Delete';remove.setAttribute('aria-label','Delete '+item.name);
-    remove.style.cssText='border:0;border-radius:10px;padding:8px;background:#fff0f0;margin-left:8px';
-    remove.onclick=()=>{const all=getExpenses();all.splice(all.length-1-index,1);localStorage.setItem(EXPENSE_KEY,JSON.stringify(all));renderBudget();};
-    row.append(info,amount,remove);list.appendChild(row);
+    const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;align-items:center';
+    const edit=document.createElement('button');edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+item.name);edit.style.cssText='border:0;border-radius:10px;padding:8px;background:#f0eaff';edit.onclick=()=>editExpense(expenses.length-1-index);
+    const remove=document.createElement('button');remove.textContent='Delete';remove.setAttribute('aria-label','Delete '+item.name);remove.style.cssText='border:0;border-radius:10px;padding:8px;background:#fff0f0';
+    remove.onclick=()=>{if(!confirm('Delete this expense?'))return;const all=getExpenses();all.splice(all.length-1-index,1);localStorage.setItem(EXPENSE_KEY,JSON.stringify(all));renderBudget();};
+    actions.append(edit,remove);row.append(info,amount,actions);list.appendChild(row);
   });
+}
+function editExpense(index){
+  const expenses=getExpenses(),item=expenses[index];if(!item)return;
+  const name=prompt('Update expense name:',item.name);if(name===null)return;
+  if(!name.trim()){alert('Expense name cannot be empty.');return;}
+  const amountText=prompt('Update amount in Zambian kwacha (K):',String(item.amount));if(amountText===null)return;
+  const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('Enter a valid amount greater than zero.');return;}
+  const category=prompt('Update category (Food, Transport, School supplies, Airtime & data, Other):',item.category);if(category===null)return;
+  expenses[index]={...item,name:name.trim(),amount,category:category.trim()||'Other'};
+  localStorage.setItem(EXPENSE_KEY,JSON.stringify(expenses));renderBudget();
 }
 function saveBudget(){
   const value=Number(document.getElementById('budgetLimit').value);
@@ -555,7 +627,7 @@ function saveProfile(){
   document.getElementById('saveMessage').textContent = '✓ Profile saved on this device.';
 }
 
-window.addEventListener('DOMContentLoaded', function(){ loadProfile(); renderSavedTasks(); updateTaskCount(); updateUnifiedDashboard(); renderBudget(); renderGoals(); renderSubjects(); });
+window.addEventListener('DOMContentLoaded', function(){ loadProfile(); renderSavedTasks(); updateTaskCount(); updateUnifiedDashboard(); renderBudget(); renderGoals(); renderSubjects(); renderOpportunities(); });
 
 
 function exportData(){const keys=["studentHubProfile","studentHubTasks","studentHubStudyMinutes","studentHubBudget","studentHubExpenses","studentHubGoals","studentHubSubjects"];const data={app:"Student Hub",version:1,exportedAt:new Date().toISOString(),data:{}};keys.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data.data[k]=v;});const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="student-hub-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);document.getElementById("backupMessage").textContent="Backup downloaded. Keep it somewhere safe.";}
