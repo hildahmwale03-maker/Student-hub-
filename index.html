@@ -346,8 +346,8 @@ let cloudLoadInProgress=false;
 function currentUserId(){return studentSupabase?.auth?.getUser().then(({data})=>data.user?.id||null);}
 const STUDENT_HUB_KEYS=['studentHubProfile','studentHubTasks','studentHubStudyMinutes','studentHubBudget','studentHubExpenses','studentHubGoals','studentHubSubjects','studentHubOpportunities'];
 let appDataSyncTimer=null;
-async function syncAllStudentData(){
- if(!studentSupabase||cloudLoadInProgress)return;
+async function syncAllStudentData(force=false){
+ if(!studentSupabase||(cloudLoadInProgress&&!force))return;
  const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
  const data={};STUDENT_HUB_KEYS.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
  const {error}=await studentSupabase.from('student_app_data').upsert({user_id:user.id,data,updated_at:new Date().toISOString()},{onConflict:'user_id'});
@@ -377,7 +377,7 @@ async function loadStudentCloudData(){
    studentSupabase.from('student_opportunities').select('*').eq('user_id',user.id).order('created_at')
   ]);
   const err=[p,b,e,o,appData].find(x=>x.error);if(err)throw err.error;
-  if(appData.data?.data){STUDENT_HUB_KEYS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(appData.data.data,key))localStorage.setItem(key,String(appData.data.data[key]));});}else{await syncAllStudentData();}
+  if(appData.data?.data){STUDENT_HUB_KEYS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(appData.data.data,key))localStorage.setItem(key,String(appData.data.data[key]));});}else{await syncAllStudentData(true);}
    if(p.data){document.getElementById('profileName').value=p.data.display_name||'';document.getElementById('profileSchool').value=p.data.school||'';document.getElementById('userName').textContent=p.data.display_name||'Student';localStorage.setItem(STORAGE_KEY,JSON.stringify({name:p.data.display_name||'Student',school:p.data.school||''}));}
   if(b.data)localStorage.setItem(BUDGET_KEY,String(b.data.weekly_limit));
   if(e.data)localStorage.setItem(EXPENSE_KEY,JSON.stringify(e.data.map(x=>({name:x.name,amount:Number(x.amount),category:x.category,date:x.expense_date,id:x.id}))));
