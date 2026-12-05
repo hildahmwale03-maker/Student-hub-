@@ -344,22 +344,45 @@ const SUPABASE_ANON_KEY='sb_publishable_YBARm9hsltDIvCC-y9h3FA_F-OGecxV';
 let studentSupabase=null;
 let cloudLoadInProgress=false;
 function currentUserId(){return studentSupabase?.auth?.getUser().then(({data})=>data.user?.id||null);}
+const STUDENT_HUB_KEYS=['studentHubProfile','studentHubTasks','studentHubStudyMinutes','studentHubBudget','studentHubExpenses','studentHubGoals','studentHubSubjects','studentHubOpportunities'];
+let appDataSyncTimer=null;
+async function syncAllStudentData(){
+ if(!studentSupabase||cloudLoadInProgress)return;
+ const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
+ const data={};STUDENT_HUB_KEYS.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
+ const {error}=await studentSupabase.from('student_app_data').upsert({user_id:user.id,data,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error){console.error('Student Hub full-data sync failed',error);accountMessage('Some data is saved on this device, but full cloud sync needs the student_app_data database update.');}
+}
+function scheduleStudentDataSync(){
+ if(cloudLoadInProgress||!studentSupabase)return;
+ clearTimeout(appDataSyncTimer);
+ appDataSyncTimer=setTimeout(syncAllStudentData,900);
+}
+function installStudentDataSync(){
+ if(window.__studentHubStorageSyncInstalled)return;
+ window.__studentHubStorageSyncInstalled=true;
+ const originalSet=Storage.prototype.setItem;
+ Storage.prototype.setItem=function(key,value){originalSet.call(this,key,value);if(this===localStorage&&STUDENT_HUB_KEYS.includes(key))scheduleStudentDataSync();};
+ const originalRemove=Storage.prototype.removeItem;
+ Storage.prototype.removeItem=function(key){originalRemove.call(this,key);if(this===localStorage&&STUDENT_HUB_KEYS.includes(key))scheduleStudentDataSync();};
+}
 async function loadStudentCloudData(){
  if(!studentSupabase||cloudLoadInProgress)return;cloudLoadInProgress=true;
  try{
   const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
-  const [p,b,e,o]=await Promise.all([
+  const [p,b,e,o,appData]=await Promise.all([
    studentSupabase.from('student_profiles').select('*').eq('id',user.id).maybeSingle(),
    studentSupabase.from('student_budgets').select('*').eq('user_id',user.id).maybeSingle(),
    studentSupabase.from('student_expenses').select('*').eq('user_id',user.id).order('created_at'),
    studentSupabase.from('student_opportunities').select('*').eq('user_id',user.id).order('created_at')
   ]);
-  const err=[p,b,e,o].find(x=>x.error);if(err)throw err.error;
-  if(p.data){document.getElementById('profileName').value=p.data.display_name||'';document.getElementById('profileSchool').value=p.data.school||'';document.getElementById('userName').textContent=p.data.display_name||'Student';localStorage.setItem(STORAGE_KEY,JSON.stringify({name:p.data.display_name||'Student',school:p.data.school||''}));}
+  const err=[p,b,e,o,appData].find(x=>x.error);if(err)throw err.error;
+  if(appData.data?.data){STUDENT_HUB_KEYS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(appData.data.data,key))localStorage.setItem(key,String(appData.data.data[key]));});}else{await syncAllStudentData();}
+   if(p.data){document.getElementById('profileName').value=p.data.display_name||'';document.getElementById('profileSchool').value=p.data.school||'';document.getElementById('userName').textContent=p.data.display_name||'Student';localStorage.setItem(STORAGE_KEY,JSON.stringify({name:p.data.display_name||'Student',school:p.data.school||''}));}
   if(b.data)localStorage.setItem(BUDGET_KEY,String(b.data.weekly_limit));
   if(e.data)localStorage.setItem(EXPENSE_KEY,JSON.stringify(e.data.map(x=>({name:x.name,amount:Number(x.amount),category:x.category,date:x.expense_date,id:x.id}))));
   if(o.data)localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(o.data.map(x=>({id:x.id,name:x.title,provider:x.provider,deadline:x.deadline,link:x.application_url,notes:x.notes,status:x.application_status}))));
-  renderBudget();renderOpportunities();accountMessage('Signed in. Your budget, opportunities, and profile have been loaded from your account.');
+  renderBudget();renderGoals();renderSubjects();renderSavedTasks();updateTaskCount();renderOpportunities();accountMessage('Signed in. Your Student Hub data has been loaded from your account.');
  }catch(err){console.error('Student Hub cloud load failed',err);accountMessage('Signed in, but cloud data could not load: '+(err.message||'Check Supabase tables and policies.'));}
  finally{cloudLoadInProgress=false;}
 }
@@ -386,6 +409,7 @@ function accountMessage(message){const el=document.getElementById('accountStatus
 function initStudentAccounts(){
  if(!window.supabase||SUPABASE_URL.startsWith('YOUR_')||SUPABASE_ANON_KEY.startsWith('YOUR_')){accountMessage('Supabase is not connected yet. Add your project URL and anon/public key after setup.');return;}
  studentSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ installStudentDataSync();
  studentSupabase.auth.getSession().then(({data,error})=>{if(error)accountMessage(error.message);else updateAccountUI(data.session);});
  studentSupabase.auth.onAuthStateChange((_event,session)=>updateAccountUI(session));
 }
