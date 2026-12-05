@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hildahmwale03-maker.github.io/Student-hub-/sitemap.xml
