@@ -342,6 +342,46 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
 const SUPABASE_URL='YOUR_SUPABASE_PROJECT_URL';
 const SUPABASE_ANON_KEY='YOUR_SUPABASE_ANON_PUBLIC_KEY';
 let studentSupabase=null;
+let cloudLoadInProgress=false;
+function currentUserId(){return studentSupabase?.auth?.getUser().then(({data})=>data.user?.id||null);}
+async function loadStudentCloudData(){
+ if(!studentSupabase||cloudLoadInProgress)return;cloudLoadInProgress=true;
+ try{
+  const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
+  const [p,b,e,o]=await Promise.all([
+   studentSupabase.from('student_profiles').select('*').eq('id',user.id).maybeSingle(),
+   studentSupabase.from('student_budgets').select('*').eq('user_id',user.id).maybeSingle(),
+   studentSupabase.from('student_expenses').select('*').eq('user_id',user.id).order('created_at'),
+   studentSupabase.from('student_opportunities').select('*').eq('user_id',user.id).order('created_at')
+  ]);
+  const err=[p,b,e,o].find(x=>x.error);if(err)throw err.error;
+  if(p.data){document.getElementById('profileName').value=p.data.display_name||'';document.getElementById('profileSchool').value=p.data.school||'';document.getElementById('userName').textContent=p.data.display_name||'Student';localStorage.setItem(STORAGE_KEY,JSON.stringify({name:p.data.display_name||'Student',school:p.data.school||''}));}
+  if(b.data)localStorage.setItem(BUDGET_KEY,String(b.data.weekly_limit));
+  if(e.data)localStorage.setItem(EXPENSE_KEY,JSON.stringify(e.data.map(x=>({name:x.name,amount:Number(x.amount),category:x.category,date:x.expense_date,id:x.id}))));
+  if(o.data)localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(o.data.map(x=>({id:x.id,name:x.title,provider:x.provider,deadline:x.deadline,link:x.application_url,notes:x.notes,status:x.application_status}))));
+  renderBudget();renderOpportunities();accountMessage('Signed in. Your budget, opportunities, and profile have been loaded from your account.');
+ }catch(err){console.error('Student Hub cloud load failed',err);accountMessage('Signed in, but cloud data could not load: '+(err.message||'Check Supabase tables and policies.'));}
+ finally{cloudLoadInProgress=false;}
+}
+async function syncBudgetToCloud(){
+ if(!studentSupabase)return;const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
+ const weekly_limit=Number(localStorage.getItem(BUDGET_KEY)||200);
+ const {error}=await studentSupabase.from('student_budgets').upsert({user_id:user.id,weekly_limit,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)accountMessage('Saved on this device, but cloud budget sync failed: '+error.message);
+}
+async function syncExpensesToCloud(){
+ if(!studentSupabase||cloudLoadInProgress)return;const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
+ const {error:delError}=await studentSupabase.from('student_expenses').delete().eq('user_id',user.id);if(delError){accountMessage('Expense cloud sync failed: '+delError.message);return;}
+ const rows=getExpenses().map(x=>({user_id:user.id,name:x.name,amount:Number(x.amount),category:x.category||'Other',expense_date:new Date().toISOString().slice(0,10)}));
+ if(rows.length){const {error}=await studentSupabase.from('student_expenses').insert(rows);if(error)accountMessage('Expenses saved locally; cloud sync failed: '+error.message);}
+}
+async function syncOpportunitiesToCloud(){
+ if(!studentSupabase||cloudLoadInProgress)return;const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
+ const {error:delError}=await studentSupabase.from('student_opportunities').delete().eq('user_id',user.id);if(delError){accountMessage('Opportunity cloud sync failed: '+delError.message);return;}
+ const rows=getOpportunities().map(x=>({user_id:user.id,title:x.name,provider:x.provider||'',deadline:x.deadline||null,application_url:x.link||'',notes:x.notes||'',application_status:x.status||'Interested'}));
+ if(rows.length){const {error}=await studentSupabase.from('student_opportunities').insert(rows);if(error)accountMessage('Opportunities saved locally; cloud sync failed: '+error.message);}
+}
+
 function accountMessage(message){const el=document.getElementById('accountStatus');if(el)el.textContent=message;}
 function initStudentAccounts(){
  if(!window.supabase||SUPABASE_URL.startsWith('YOUR_')||SUPABASE_ANON_KEY.startsWith('YOUR_')){accountMessage('Supabase is not connected yet. Add your project URL and anon/public key after setup.');return;}
@@ -349,7 +389,7 @@ function initStudentAccounts(){
  studentSupabase.auth.getSession().then(({data,error})=>{if(error)accountMessage(error.message);else updateAccountUI(data.session);});
  studentSupabase.auth.onAuthStateChange((_event,session)=>updateAccountUI(session));
 }
-function updateAccountUI(session){const out=document.getElementById('accountSignOut');if(session){accountMessage('Signed in as '+session.user.email+'.');if(out)out.hidden=false;const meta=session.user.user_metadata||{},input=document.getElementById('profileName');if(input&&!input.value&&meta.display_name)input.value=meta.display_name;}else{accountMessage('You are not signed in.');if(out)out.hidden=true;}}
+function updateAccountUI(session){const out=document.getElementById('accountSignOut');if(session){accountMessage('Signed in as '+session.user.email+'. Loading your cloud data…');if(out)out.hidden=false;loadStudentCloudData();}else{accountMessage('You are not signed in. Your existing device data remains available.');if(out)out.hidden=true;}}
 async function studentSignUp(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value,displayName=document.getElementById('profileName').value.trim();if(!email||password.length<8){accountMessage('Enter a valid email and a password with at least 8 characters.');return;}const {data,error}=await studentSupabase.auth.signUp({email,password,options:{data:{display_name:displayName}}});accountMessage(error?'Could not create account: '+error.message:(data.session?'Account created and signed in.':'Account created. Check your email for the confirmation link.'));}
 async function studentSignIn(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;const {data,error}=await studentSupabase.auth.signInWithPassword({email,password});accountMessage(error?'Sign-in failed: '+error.message:'Signed in as '+data.user.email+'.');}
 async function studentResetPassword(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim();if(!email){accountMessage('Enter your email address first.');return;}const {error}=await studentSupabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});accountMessage(error?'Could not send reset email: '+error.message:'Password reset email requested. Check your inbox and spam folder.');}
@@ -503,7 +543,7 @@ function getOpportunities(){return readStore(OPPORTUNITY_KEY,[]);}
 function addOpportunity(){
  const name=document.getElementById('oppName').value.trim(),provider=document.getElementById('oppProvider').value.trim(),deadline=document.getElementById('oppDeadline').value,link=document.getElementById('oppLink').value.trim(),notes=document.getElementById('oppNotes').value.trim();
  if(!name){alert('Enter the opportunity name.');return;}if(link&&!/^https:\/\//i.test(link)){alert('Use a secure official link beginning with https://');return;}
- const all=getOpportunities();all.push({id:Date.now(),name,provider,deadline,link,notes,status:'Interested'});localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(all));
+ const all=getOpportunities();all.push({id:Date.now(),name,provider,deadline,link,notes,status:'Interested'});localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(all));syncOpportunitiesToCloud();
  ['oppName','oppProvider','oppDeadline','oppLink','oppNotes'].forEach(id=>document.getElementById(id).value='');renderOpportunities();
 }
 function renderOpportunities(){
@@ -514,9 +554,9 @@ function renderOpportunities(){
  const detail=document.createElement('p');detail.textContent=[item.provider,item.deadline?'Deadline: '+item.deadline:'No deadline entered',item.notes].filter(Boolean).join(' · ');
  const status=document.createElement('select');status.style.cssText='width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin-top:10px';
  ['Interested','Preparing application','Applied','Awarded','Not proceeding'].forEach(s=>{const op=document.createElement('option');op.value=s;op.textContent=s;if(s===item.status)op.selected=true;status.appendChild(op);});
- status.onchange=()=>{const data=getOpportunities(),found=data.find(o=>o.id===item.id);if(found){found.status=status.value;localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(data));}};
+ status.onchange=()=>{const data=getOpportunities(),found=data.find(o=>o.id===item.id);if(found){found.status=status.value;localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(data));syncOpportunitiesToCloud();}};
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';if(item.link){const a=document.createElement('a');a.href=item.link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open application ↗';actions.appendChild(a);}
- const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{if(!confirm('Remove this saved opportunity?'))return;localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(getOpportunities().filter(o=>o.id!==item.id)));renderOpportunities();};
+ const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{if(!confirm('Remove this saved opportunity?'))return;localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(getOpportunities().filter(o=>o.id!==item.id)));renderOpportunities();syncOpportunitiesToCloud();};
  actions.appendChild(del);card.append(title,detail,status,actions);list.appendChild(card);});
 }
 
@@ -549,7 +589,7 @@ function renderBudget(){
     const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;align-items:center';
     const edit=document.createElement('button');edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+item.name);edit.style.cssText='border:0;border-radius:10px;padding:8px;background:#f0eaff';edit.onclick=()=>editExpense(expenses.length-1-index);
     const remove=document.createElement('button');remove.textContent='Delete';remove.setAttribute('aria-label','Delete '+item.name);remove.style.cssText='border:0;border-radius:10px;padding:8px;background:#fff0f0';
-    remove.onclick=()=>{if(!confirm('Delete this expense?'))return;const all=getExpenses();all.splice(all.length-1-index,1);localStorage.setItem(EXPENSE_KEY,JSON.stringify(all));renderBudget();};
+    remove.onclick=()=>{if(!confirm('Delete this expense?'))return;const all=getExpenses();all.splice(all.length-1-index,1);localStorage.setItem(EXPENSE_KEY,JSON.stringify(all));renderBudget();syncExpensesToCloud();};
     actions.append(edit,remove);row.append(info,amount,actions);list.appendChild(row);
   });
 }
@@ -561,12 +601,12 @@ function editExpense(index){
   const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('Enter a valid amount greater than zero.');return;}
   const category=prompt('Update category (Food, Transport, School supplies, Airtime & data, Other):',item.category);if(category===null)return;
   expenses[index]={...item,name:name.trim(),amount,category:category.trim()||'Other'};
-  localStorage.setItem(EXPENSE_KEY,JSON.stringify(expenses));renderBudget();
+  localStorage.setItem(EXPENSE_KEY,JSON.stringify(expenses));renderBudget();syncExpensesToCloud();
 }
 function saveBudget(){
   const value=Number(document.getElementById('budgetLimit').value);
   if(!Number.isFinite(value)||value<0){alert('Enter a valid budget amount.');return;}
-  localStorage.setItem(BUDGET_KEY,String(value));renderBudget();
+  localStorage.setItem(BUDGET_KEY,String(value));renderBudget();syncBudgetToCloud();
 }
 function addExpense(){
   const name=document.getElementById('expenseName').value.trim();
@@ -623,6 +663,7 @@ function saveProfile(){
   const name = document.getElementById('profileName').value.trim() || 'Student';
   const school = document.getElementById('profileSchool').value.trim();
   localStorage.setItem(STORAGE_KEY, JSON.stringify({name, school}));
+  if(studentSupabase) studentSupabase.auth.getUser().then(async({data})=>{if(data.user){const {error}=await studentSupabase.from('student_profiles').upsert({id:data.user.id,display_name:name,school,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)document.getElementById('saveMessage').textContent='Saved on this device; cloud sync failed: '+error.message;else document.getElementById('saveMessage').textContent='✓ Profile saved to your account.';}});
   document.getElementById('userName').textContent = name;
   document.getElementById('saveMessage').textContent = '✓ Profile saved on this device.';
 }
