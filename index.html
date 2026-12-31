@@ -76,7 +76,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
       <div class="grid">
         <div class="card study" onclick="show('study')" style="cursor:pointer"><div class="emoji">📚</div><h3>Study</h3><p>Math exam in 6 days<br>Study 45 min today</p><span class="pill">⏱ 45 min planned</span></div>
         <div class="card tasks"><div class="emoji">📝</div><h3>Tasks</h3><p><span id="homeTaskSummary">1 due tomorrow<br>2 upcoming</span></p><span class="pill" onclick="show('tasks')" style="cursor:pointer">📅 View tasks</span></div>
-        <div class="card money" onclick="show('money')" style="cursor:pointer"><div class="emoji">💰</div><h3>Money</h3><p>Weekly budget<br>K120 / K200 spent</p><span class="pill">60% used</span></div>
+        <div class="card money" onclick="show('money')" style="cursor:pointer"><div class="emoji">💰</div><h3>Money</h3><p>Weekly budget<br><span id="homeBudgetSummary">K0.00 / K200.00 spent</span></p><span class="pill" id="homeBudgetPercent">0% used</span></div>
         <div class="card opp" onclick="show('opportunities')" style="cursor:pointer"><div class="emoji">💼</div><h3>Opportunities</h3><p>Scholarship and career search tools</p><span class="pill">Explore opportunities</span></div>
       </div>
 
@@ -640,6 +640,11 @@ function renderBudget(){
   document.getElementById('budgetRemaining').textContent=money(remaining);
   document.getElementById('budgetBar').style.width=Math.min(100,budget>0?spent/budget*100:0)+'%';
   document.getElementById('budgetStatus').textContent=remaining<0?'You are over budget by '+money(Math.abs(remaining))+'.':remaining===0?'You have used your full budget.':'You have '+money(remaining)+' left in your budget.';
+  const homeSummary=document.getElementById('homeBudgetSummary');
+  const homePercent=document.getElementById('homeBudgetPercent');
+  const percent=budget>0?Math.round(spent/budget*100):(spent>0?100:0);
+  if(homeSummary)homeSummary.textContent=money(spent)+' / '+money(budget)+' spent';
+  if(homePercent)homePercent.textContent=percent+'% used';
   const list=document.getElementById('expenseList');
   list.innerHTML='';
   if(!expenses.length){list.innerHTML='<p style="color:#777">No expenses recorded yet.</p>';return;}
