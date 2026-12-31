@@ -62,7 +62,20 @@ Deno.serve(async (req: Request) => {
       if (aiResponse.status === 401) return json({ error: "The AI service key was rejected. Check the key in Supabase Secrets." }, 502);
       return json({ error: "The AI tutor could not answer just now. Please try again in a moment." }, 502);
     }
-    const answer = typeof result?.output_text === "string" ? result.output_text.trim() : "";
+    // The raw Responses API returns generated text inside output[].content[].
+    // Also accept output_text if a future response wrapper provides that convenience field.
+    const answer = (
+      typeof result?.output_text === "string"
+        ? result.output_text
+        : Array.isArray(result?.output)
+          ? result.output
+              .filter((item: any) => item?.type === "message" && item?.role === "assistant")
+              .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
+              .filter((part: any) => part?.type === "output_text" && typeof part.text === "string")
+              .map((part: any) => part.text)
+              .join("\n")
+          : ""
+    ).trim();
     if (!answer) return json({ error: "The tutor returned an empty answer. Please try asking in a different way." }, 502);
     return json({ answer });
   } catch (error) {
