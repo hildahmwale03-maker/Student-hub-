@@ -875,7 +875,7 @@ function renderTimer(){
 function startTimer(){
   if(timerInterval) return;
   timerInterval = setInterval(()=>{
-    if(timerSeconds <= 0){ clearInterval(timerInterval); timerInterval=null; alert('Great job! Study session complete 🎉'); return; }
+    if(timerSeconds <= 0){ clearInterval(timerInterval); timerInterval=null; completedMinutes=Math.min(45,completedMinutes+25); localStorage.setItem('studentHubStudyMinutes',String(completedMinutes)); updateUnifiedDashboard(); alert('Great job! Your 25-minute focus session has been added to your study progress. 🎉'); return; }
     timerSeconds--; renderTimer();
   },1000);
 }
