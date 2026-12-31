@@ -629,10 +629,22 @@ const GOALS_KEY = 'studentHubGoals';
 function readStore(key, fallback){try{return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));}catch(e){return fallback;}}
 function money(n){return 'K'+Number(n||0).toFixed(2);}
 function getExpenses(){return readStore(EXPENSE_KEY,[]);}
+function localDateKey(date=new Date()){
+  const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+d;
+}
+function currentWeekStartKey(){
+  const today=new Date();
+  const mondayOffset=(today.getDay()+6)%7;
+  today.setDate(today.getDate()-mondayOffset);
+  return localDateKey(today);
+}
 function renderBudget(){
   const budget=Number(localStorage.getItem(BUDGET_KEY) || 200);
   const expenses=getExpenses();
-  const spent=expenses.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const todayKey=localDateKey(),weekStartKey=currentWeekStartKey();
+  const thisWeekExpenses=expenses.filter(item=>typeof item.date==='string'&&item.date>=weekStartKey&&item.date<=todayKey);
+  const spent=thisWeekExpenses.reduce((sum,item)=>sum+Number(item.amount||0),0);
   const remaining=budget-spent;
   const limit=document.getElementById('budgetLimit');
   if(limit && document.activeElement!==limit) limit.value=budget;
