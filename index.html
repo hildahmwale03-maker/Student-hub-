@@ -423,10 +423,37 @@ function initStudentAccounts(){
  studentSupabase.auth.onAuthStateChange((_event,session)=>updateAccountUI(session));
 }
 function updateAccountUI(session){const out=document.getElementById('accountSignOut');if(session){accountMessage('Signed in as '+session.user.email+'. Loading your cloud data…');if(out)out.hidden=false;loadStudentCloudData();}else{accountMessage('You are not signed in. Your existing device data remains available.');if(out)out.hidden=true;}}
-async function studentSignUp(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value,displayName=document.getElementById('profileName').value.trim();if(!email||password.length<8){accountMessage('Enter a valid email and a password with at least 8 characters.');return;}const {data,error}=await studentSupabase.auth.signUp({email,password,options:{data:{display_name:displayName}}});accountMessage(error?'Could not create account: '+error.message:(data.session?'Account created and signed in.':'Account created. Check your email for the confirmation link.'));}
-async function studentSignIn(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;const {data,error}=await studentSupabase.auth.signInWithPassword({email,password});accountMessage(error?'Sign-in failed: '+error.message:'Signed in as '+data.user.email+'.');}
-async function studentResetPassword(){if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}const email=document.getElementById('accountEmail').value.trim();if(!email){accountMessage('Enter your email address first.');return;}const {error}=await studentSupabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});accountMessage(error?'Could not send reset email: '+error.message:'Password reset email requested. Check your inbox and spam folder.');}
-async function studentSignOut(){if(!studentSupabase)return;const {error}=await studentSupabase.auth.signOut();accountMessage(error?'Sign-out failed: '+error.message:'You have signed out.');}
+async function studentSignUp(){
+ if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}
+ const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value,displayName=document.getElementById('profileName').value.trim();
+ if(!email||password.length<8){accountMessage('Enter a valid email and a password with at least 8 characters.');return;}
+ accountMessage('Creating your account…');
+ try{
+  const {data,error}=await studentSupabase.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:location.origin+location.pathname}});
+  if(error)throw error;
+  accountMessage(data.session?'Account created and signed in.':'Account created. Check your email for the confirmation link.');
+ }catch(error){accountMessage('Could not create account: '+(error.message||'Check your connection and try again.'));}
+}
+async function studentSignIn(){
+ if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}
+ const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;
+ if(!email||!password){accountMessage('Enter your email address and password.');return;}
+ accountMessage('Signing in…');
+ try{const {data,error}=await studentSupabase.auth.signInWithPassword({email,password});if(error)throw error;accountMessage('Signed in as '+data.user.email+'.');}
+ catch(error){accountMessage('Sign-in failed: '+(error.message||'Check your connection and try again.'));}
+}
+async function studentResetPassword(){
+ if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}
+ const email=document.getElementById('accountEmail').value.trim();if(!email){accountMessage('Enter your email address first.');return;}
+ accountMessage('Requesting a password reset…');
+ try{const {error}=await studentSupabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;accountMessage('Password reset email requested. Check your inbox and spam folder.');}
+ catch(error){accountMessage('Could not send reset email: '+(error.message||'Check your connection and try again.'));}
+}
+async function studentSignOut(){
+ if(!studentSupabase)return;
+ try{const {error}=await studentSupabase.auth.signOut();if(error)throw error;accountMessage('You have signed out.');}
+ catch(error){accountMessage('Sign-out failed: '+(error.message||'Please try again.'));}
+}
 window.addEventListener('DOMContentLoaded',initStudentAccounts);
 </script>
 
