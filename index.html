@@ -386,8 +386,8 @@ async function loadStudentCloudData(){
   if(appData.data?.data){STUDENT_HUB_KEYS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(appData.data.data,key))localStorage.setItem(key,String(appData.data.data[key]));});}else{await syncAllStudentData(true);}
    if(p.data){document.getElementById('profileName').value=p.data.display_name||'';document.getElementById('profileSchool').value=p.data.school||'';document.getElementById('userName').textContent=p.data.display_name||'Student';localStorage.setItem(STORAGE_KEY,JSON.stringify({name:p.data.display_name||'Student',school:p.data.school||''}));}
   if(b.data)localStorage.setItem(BUDGET_KEY,String(b.data.weekly_limit));
-  if(e.data)localStorage.setItem(EXPENSE_KEY,JSON.stringify(e.data.map(x=>({name:x.name,amount:Number(x.amount),category:x.category,date:x.expense_date,id:x.id}))));
-  if(o.data)localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(o.data.map(x=>({id:x.id,name:x.title,provider:x.provider,deadline:x.deadline,link:x.application_url,notes:x.notes,status:x.application_status}))));
+  if(e.data?.length)localStorage.setItem(EXPENSE_KEY,JSON.stringify(e.data.map(x=>({name:x.name,amount:Number(x.amount),category:x.category,date:x.expense_date,id:x.id}))));
+  if(o.data?.length)localStorage.setItem(OPPORTUNITY_KEY,JSON.stringify(o.data.map(x=>({id:x.id,name:x.title,provider:x.provider,deadline:x.deadline,link:x.application_url,notes:x.notes,status:x.application_status}))));
   renderBudget();renderGoals();renderSubjects();renderSavedTasks();updateTaskCount();renderOpportunities();accountMessage('Signed in. Your Student Hub data has been loaded from your account.');
  }catch(err){console.error('Student Hub cloud load failed',err);accountMessage('Signed in, but cloud data could not load: '+(err.message||'Check Supabase tables and policies.'));}
  finally{cloudLoadInProgress=false;}
