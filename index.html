@@ -205,7 +205,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
 
     <section id="tasks" class="screen">
       <button class="back" onclick="show('home')">← Home</button>
-      <div class="section-title"><h2>📝 Tasks & Reminders</h2><span class="see" id="taskCount">2 active</span></div>
+      <div class="section-title"><h2>📝 Tasks & Reminders</h2><span class="see" id="taskCount">0 active</span></div>
 
       <div class="card tasks" style="min-height:auto">
         <h3 style="margin-top:0">＋ Add an assignment</h3>
@@ -219,15 +219,12 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
       </div>
 
       <div class="section-title"><h2>Upcoming</h2></div>
-      <div class="list" id="taskList">
-        <div class="row task-row"><div><b>English assignment</b><br><small>Due tomorrow · <span>High priority</span></small></div><button onclick="completeTask(this)" style="border:0;background:#f0eaff;border-radius:12px;padding:9px">○</button></div>
-        <div class="row task-row"><div><b>Review Biology notes</b><br><small>Due Friday · Normal priority</small></div><button onclick="completeTask(this)" style="border:0;background:#f0eaff;border-radius:12px;padding:9px">○</button></div>
-      </div>
+      <div class="list" id="taskList"><p class="muted">No tasks added yet. Add your first assignment above.</p></div>
 
       <div class="section-title"><h2>🔔 Reminder preview</h2></div>
       <div class="card" style="min-height:auto;background:#fff8e8">
-        <h3 style="margin-top:0">Tomorrow</h3>
-        <p>“English assignment” is due tomorrow. You still have time—add a study session to your plan if you need it.</p>
+        <h3 style="margin-top:0">Your deadlines</h3>
+        <p>Your upcoming deadlines will appear here after you add tasks. Check the Tasks page regularly so you do not miss an assignment.</p>
       </div>
     </section>
 
