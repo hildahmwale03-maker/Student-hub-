@@ -431,7 +431,30 @@ window.addEventListener('DOMContentLoaded',initStudentAccounts);
 
 <script>
 function toggleSearch(){const b=document.getElementById("searchBox");b.classList.toggle("show");if(b.classList.contains("show"))document.getElementById("searchInput").focus();}
-function performSearch(q){q=(q||"").trim().toLowerCase();const r=document.getElementById("searchResults");if(!q){r.textContent="";return;}const els=[...document.querySelectorAll("main h2,main h3,main p,main .row,main .rec,main .card")];let n=0;els.forEach(e=>{if((e.textContent||"").toLowerCase().includes(q))n++;});r.textContent=n?`${n} matching section${n===1?"":"s"} found`:"No matching section found";}
+function performSearch(q){
+ const box=document.getElementById("searchResults");q=(q||"").trim().toLowerCase();box.textContent="";
+ if(!q)return;
+ const elements=[...document.querySelectorAll("main h2,main h3,main .row,main .rec,main .card")];
+ const seen=new Set(),matches=[];
+ elements.forEach(el=>{
+  const raw=(el.textContent||"").replace(/\\s+/g," ").trim();
+  if(!raw||!raw.toLowerCase().includes(q)||raw.length<3)return;
+  const screen=el.closest(".screen");
+  if(!screen)return;
+  const key=screen.id+"|"+raw.toLowerCase();
+  if(seen.has(key))return;
+  seen.add(key);matches.push({el,screen,text:raw.slice(0,110)});
+ });
+ if(!matches.length){box.textContent="No matching results. Try another word.";return;}
+ const heading=document.createElement("p");heading.textContent=matches.length+" result"+(matches.length===1?"":"s")+" found";box.appendChild(heading);
+ matches.slice(0,8).forEach(match=>{
+  const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;margin:6px 0;background:#f7f5ff;border-radius:10px";
+  const label=document.createElement("span");label.textContent=match.text;label.style.cssText="flex:1;min-width:0";
+  const open=document.createElement("button");open.type="button";open.textContent="Open";open.style.cssText="border:0;border-radius:9px;padding:7px 10px;background:#7137e8;color:#fff";
+  open.onclick=()=>{show(match.screen.id);match.el.scrollIntoView({behavior:"smooth",block:"center"});};
+  row.append(label,open);box.appendChild(row);
+ });
+}
 </script>
 <script>
 let timerSeconds = 25*60, timerInterval = null, completedMinutes = Number(localStorage.getItem('studentHubStudyMinutes') || 16);
@@ -450,10 +473,12 @@ function show(id){
 
 function updateUnifiedDashboard(){const tasks=typeof getSavedTasks==='function'?getSavedTasks():[];const active=tasks.length?tasks.filter(t=>!t.done).length:document.querySelectorAll('#taskList .task-row:not(.done)').length;const a=document.getElementById('dayTasks');if(a)a.textContent=active+' active task'+(active===1?'':'s');const m=Number(localStorage.getItem('studentHubStudyMinutes')||16);const b=document.getElementById('dayStudy');if(b)b.textContent=Math.min(m,45)+' / 45 minutes';const c=document.getElementById('assistantMinutes');if(c)c.textContent=Math.max(30,90-active*15)+' minutes';}
 function updateTaskCount(){
-  const active = document.querySelectorAll('#taskList .task-row:not(.done)').length;
-  document.getElementById('taskCount').textContent = active + ' active';
-  const home = document.getElementById('homeTaskSummary');
-  if(home) home.innerHTML = active + ' active task' + (active===1?'':'s') + '<br>Stay on top of your deadlines';
+  const tasks=getSavedTasks();
+  const active=tasks.length?tasks.filter(task=>!task.done).length:0;
+  const count=document.getElementById('taskCount');
+  if(count)count.textContent=active+' active';
+  const home=document.getElementById('homeTaskSummary');
+  if(home)home.textContent=active+' active task'+(active===1?'':'s');
   updateUnifiedDashboard();
 }
 function completeTask(btn){
@@ -487,8 +512,14 @@ function renderSavedTasks(){
   const list = document.getElementById('taskList');
   if(!list) return;
   const tasks = getSavedTasks();
-  if(!tasks.length) return;
   list.innerHTML = '';
+  if(!tasks.length){
+    const empty=document.createElement('p');
+    empty.className='muted';
+    empty.textContent='No tasks added yet. Add your first assignment above.';
+    list.appendChild(empty);
+    return;
+  }
   tasks.forEach((task, index)=>{
     const due = new Date(task.date+'T00:00:00');
     const today = new Date(); today.setHours(0,0,0,0);
