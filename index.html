@@ -196,11 +196,11 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
         <button onclick="askAI()" style="width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;background:#7137e8;color:#fff;font-weight:bold">Ask Student Hub 🤖</button>
       </div>
       <div id="aiResponse" class="card study" style="display:none;min-height:auto">
-        <div style="font-size:12px;color:#7137e8;font-weight:bold">STUDENT HUB RESPONSE</div>
-        <h3 id="aiResponseTitle">Here's a simple explanation</h3>
-        <p id="aiResponseText"></p>
-        <div id="aiExtra" class="row" style="background:#fff;margin-top:10px"></div>
+        <div style="font-size:12px;color:#7137e8;font-weight:bold">STUDENT HUB AI TUTOR</div>
+        <div id="aiChatMessages" aria-live="polite" style="display:grid;gap:10px;margin-top:12px"></div>
+        <p id="aiChatStatus" class="muted" aria-live="polite" style="font-size:13px"></p>
       </div>
+      <p style="font-size:11px;color:#777;margin:8px 4px">AI replies use API credits and may incur charges. Chat history stays on this page while it is open.</p>
     </section>
 
     <section id="tasks" class="screen">
@@ -773,36 +773,50 @@ function aiPrompt(action){
   box.focus();
 }
 
-function askAI(){
-  const topic = document.getElementById('aiTopic').value.trim();
-  const response = document.getElementById('aiResponse');
-  const title = document.getElementById('aiResponseTitle');
-  const text = document.getElementById('aiResponseText');
-  const extra = document.getElementById('aiExtra');
-  if(!topic){ alert('Type a topic first.'); return; }
-
-  const clean = topic.replace(/^Explain this topic simply:\s*/i,'').trim();
-  let explanation = '';
-
-  // Useful offline explanations for common school topics.
-  if(/algebra/i.test(clean)){
-    explanation = 'Algebra is a way of using letters, such as x, to represent unknown numbers. ' +
-      'For example, in 2x + 4 = 10, first subtract 4 from both sides: 2x = 6. ' +
-      'Then divide both sides by 2: x = 3. The key idea is to do the same operation to both sides of the equation.';
-  } else if(/photosynthesis/i.test(clean)){
-    explanation = 'Photosynthesis is the process plants use to make food. Plants use sunlight, water and carbon dioxide to make glucose, and oxygen is released as a by-product.';
-  } else {
-    explanation = 'This version is currently offline and does not have a live AI service connected. Try adding a subject, making flashcards, or using the practice quiz. A live AI tutor needs a secure server connection; a private API key must never be placed in this public app.';
-  }
-
-  response.style.display='block';
-  title.textContent = selectedAIAction === 'Example' ? 'Here is an example' :
-    selectedAIAction === 'Quiz me' ? 'Quick quiz coming up' :
-    selectedAIAction === 'Flashcards' ? 'Flashcards' :
-    selectedAIAction === 'Simplify' ? 'Simple explanation' :
-    'Let’s learn it step by step';
-  text.textContent = explanation;
-  extra.innerHTML = '<div><b>Mode: '+selectedAIAction+'</b><br><small>Topic: '+clean.replace(/</g,'&lt;')+'</small></div><span>✨</span>';
+let aiChatHistory=[];
+function renderAIChat(){
+ const list=document.getElementById('aiChatMessages');if(!list)return;
+ list.textContent='';
+ aiChatHistory.forEach(message=>{
+  const item=document.createElement('div');
+  item.style.cssText='padding:11px 12px;border-radius:12px;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere;'+(message.role==='user'?'background:#eee8ff;margin-left:12%':'background:#fff;margin-right:5%;border:1px solid #eee');
+  const label=document.createElement('b');label.textContent=message.role==='user'?'You':'Student Hub Tutor';
+  const content=document.createElement('div');content.textContent=message.content;content.style.marginTop='5px';
+  item.append(label,content);list.appendChild(item);
+ });
+ list.scrollTop=list.scrollHeight;
+}
+async function askAI(){
+ const box=document.getElementById('aiTopic');
+ const response=document.getElementById('aiResponse');
+ const status=document.getElementById('aiChatStatus');
+ const button=document.querySelector('#assistant button[onclick="askAI()"]');
+ const topic=box.value.trim();
+ if(!topic){alert('Type a question first.');return;}
+ if(!studentSupabase){status.textContent='The account service is not ready. Refresh the app and try again.';response.style.display='block';return;}
+ const sessionResult=await studentSupabase.auth.getSession();
+ const session=sessionResult.data.session;
+ if(!session){status.textContent='Please sign in to your Student Hub account on the Profile page before using the AI tutor.';response.style.display='block';return;}
+ response.style.display='block';
+ aiChatHistory.push({role:'user',content:topic});
+ if(aiChatHistory.length>10)aiChatHistory=aiChatHistory.slice(-10);
+ renderAIChat();status.textContent='Student Hub is thinking…';
+ if(button){button.disabled=true;button.textContent='Thinking…';}
+ box.value='';
+ try{
+  const result=await studentSupabase.functions.invoke('student-ai',{body:{messages:aiChatHistory}});
+  if(result.error)throw new Error(result.data&&result.data.error?result.data.error:result.error.message||'The AI tutor could not be reached.');
+  if(!result.data||typeof result.data.answer!=='string'||!result.data.answer.trim())throw new Error(result.data&&result.data.error?result.data.error:'The AI tutor returned no answer.');
+  aiChatHistory.push({role:'assistant',content:result.data.answer.trim()});
+  if(aiChatHistory.length>10)aiChatHistory=aiChatHistory.slice(-10);
+  renderAIChat();status.textContent='You are chatting with the AI Study Tutor.';
+ }catch(err){
+  aiChatHistory.pop();renderAIChat();
+  status.textContent=err.message||'Could not connect to the AI tutor. Please try again.';
+  box.value=topic;
+ }finally{
+  if(button){button.disabled=false;button.textContent='Ask Student Hub 🤖';}
+ }
 }
 
 const quizQuestions = [
