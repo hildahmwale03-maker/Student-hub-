@@ -65,6 +65,10 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
     <div class="hello"><div class="avatar">👩🏾</div><div><h1>Good morning, <span id="userName">Student</span>! 👋</h1><p class="sub">You've got great things to do today!</p></div></div>
     <div class="icons"><button class="iconbtn" type="button" onclick="toggleSearch()" aria-label="Search">🔎</button><button class="iconbtn" type="button" onclick="alert('Notifications are not available yet. Check the Tasks page for your deadlines.')">🔔</button></div>
   </header>
+  <div id="installAppBanner" style="display:none;margin:0 18px 14px;padding:13px 15px;border-radius:16px;background:#f2ecff;border:1px solid #e4d8ff;align-items:center;justify-content:space-between;gap:12px">
+    <div><b style="display:block;color:#43218c;font-size:14px">Get Student Hub on your phone</b><span style="font-size:12px;color:#655b78">Add an app icon to your home screen for quick access.</span></div>
+    <button id="installAppButton" type="button" style="border:0;border-radius:12px;padding:11px 14px;background:#7137e8;color:#fff;font-weight:bold;white-space:nowrap">Install</button>
+  </div>
   <div id="searchBox" class="searchbox"><input id="searchInput" type="search" placeholder="Search Student Hub..." oninput="performSearch(this.value)"><div id="searchResults"></div></div>
 
   <main>
@@ -951,7 +955,38 @@ function resetTimer(){
 }
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+let studentHubInstallPrompt=null;
+const installBanner=document.getElementById('installAppBanner');
+const installButton=document.getElementById('installAppButton');
+function showInstallHelp(){
+  if(!installBanner)return;
+  installBanner.style.display='flex';
+}
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  studentHubInstallPrompt=event;
+  showInstallHelp();
+});
+if(installButton){
+  installButton.addEventListener('click',async()=>{
+    if(studentHubInstallPrompt){
+      studentHubInstallPrompt.prompt();
+      await studentHubInstallPrompt.userChoice;
+      studentHubInstallPrompt=null;
+      installBanner.style.display='none';
+    }else{
+      alert('To add Student Hub to your phone: open this website in Chrome, tap the three dots (⋮), then choose “Add to Home screen” or “Install app”.');
+    }
+  });
+}
+window.addEventListener('appinstalled',()=>{
+  if(installBanner)installBanner.style.display='none';
+});
+if(!window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone){
+  // Keep a visible install shortcut; Chrome will offer its native install prompt when eligible.
+  showInstallHelp();
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body>
 </html>
