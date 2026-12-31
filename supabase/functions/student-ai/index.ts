@@ -18,7 +18,13 @@ Deno.serve(async (req: Request) => {
     if (!token || token === authHeader) return json({ error: "Please sign in to use the AI Study Tutor." }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    let supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!supabaseAnonKey) {
+      try {
+        const keySet = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
+        supabaseAnonKey = keySet.default || Object.values(keySet)[0] as string;
+      } catch { /* handled by the configuration check below */ }
+    }
     const openAiKey = Deno.env.get("OPENAI_API_KEY");
     if (!supabaseUrl || !supabaseAnonKey) return json({ error: "The tutor authentication service is not configured yet." }, 503);
     if (!openAiKey) return json({ error: "The AI tutor is not connected yet. Add the OpenAI API key to Supabase Secrets." }, 503);
