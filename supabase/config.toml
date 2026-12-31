@@ -1,0 +1,2 @@
+[functions.student-ai]
+verify_jwt = true
