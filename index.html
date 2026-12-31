@@ -162,7 +162,8 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
           <button onclick="answerQuiz(2)" style="text-align:left;border:1px solid #eee;background:#fff;padding:14px;border-radius:14px">C. 4</button>
           <button onclick="answerQuiz(3)" style="text-align:left;border:1px solid #eee;background:#fff;padding:14px;border-radius:14px">D. 5</button>
         </div>
-        <p id="quizFeedback" style="font-weight:bold;margin-bottom:0"></p>
+        <p id="quizFeedback" style="font-weight:bold;margin-bottom:0" aria-live="polite"></p>
+        <button onclick="resetQuiz()" style="margin-top:10px;border:1px solid #ddd;border-radius:10px;padding:9px 12px;background:#fff">↻ Restart quiz</button>
       </div>
 
       <div class="section-title"><h2>🃏 Flashcards</h2><span class="see">Tap to flip</span></div>
@@ -173,6 +174,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
           <small>Tap this card to reveal the answer</small>
         </div>
       </div>
+      <button onclick="nextFlashcard()" style="width:100%;margin-top:8px;border:1px solid #ddd;border-radius:12px;padding:11px;background:#fff">Next flashcard →</button>
 
       <button onclick="show('study')" style="width:100%;border:0;border-radius:14px;padding:13px;background:#7137e8;color:#fff;font-weight:bold;margin-top:8px">← Back to Study</button>
     </section>
@@ -838,7 +840,22 @@ const quizQuestions = [
   {q:'Which number is prime?', o:['A. 9','B. 12','C. 15','D. 17'], a:3}
 ];
 let quizIndex=0, quizScore=0, flashFlipped=false;
+const flashcards=[
+ {q:"What is the formula for the area of a rectangle?",a:"Area = length × width"},
+ {q:"What process do plants use to make food?",a:"Photosynthesis"},
+ {q:"What is the chemical formula for water?",a:"H₂O"},
+ {q:"At what temperature does water boil at sea level?",a:"100°C"},
+ {q:"What is 7 × 8?",a:"56"}
+];
+let flashCardIndex=0;
 
+function resetQuiz(){
+  quizIndex=0;quizScore=0;
+  document.getElementById('quizProgress').textContent='Question 1/'+quizQuestions.length;
+  document.getElementById('quizQuestion').textContent=quizQuestions[0].q;
+  document.getElementById('quizOptions').innerHTML=quizQuestions[0].o.map((x,i)=>'<button onclick="answerQuiz('+i+')" style="text-align:left;border:1px solid #eee;background:#fff;padding:14px;border-radius:14px">'+x+'</button>').join('');
+  document.getElementById('quizFeedback').textContent='';
+}
 function answerQuiz(choice){
   const q=quizQuestions[quizIndex];
   const feedback=document.getElementById('quizFeedback');
@@ -861,12 +878,14 @@ function answerQuiz(choice){
     feedback.textContent='';
   },650);
 }
-function flipCard(){
-  const text=document.getElementById('flashText'), label=document.getElementById('flashLabel');
-  flashFlipped=!flashFlipped;
-  if(flashFlipped){ label.textContent='ANSWER'; text.textContent='Area = length × width'; }
-  else { label.textContent='QUESTION'; text.textContent='What is the formula for the area of a rectangle?'; }
+function renderFlashcard(){
+  const text=document.getElementById("flashText"),label=document.getElementById("flashLabel");
+  if(!text||!label)return;
+  label.textContent=flashFlipped?"ANSWER":"QUESTION";
+  text.textContent=flashFlipped?flashcards[flashCardIndex].a:flashcards[flashCardIndex].q;
 }
+function flipCard(){flashFlipped=!flashFlipped;renderFlashcard();}
+function nextFlashcard(){flashCardIndex=(flashCardIndex+1)%flashcards.length;flashFlipped=false;renderFlashcard();}
 function renderTimer(){
   const m = String(Math.floor(timerSeconds/60)).padStart(2,'0');
   const s = String(timerSeconds%60).padStart(2,'0');
