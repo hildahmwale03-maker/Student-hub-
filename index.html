@@ -404,7 +404,7 @@ async function syncBudgetToCloud(){
 async function syncExpensesToCloud(){
  if(!studentSupabase||cloudLoadInProgress)return;const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
  const {error:delError}=await studentSupabase.from('student_expenses').delete().eq('user_id',user.id);if(delError){accountMessage('Expense cloud sync failed: '+delError.message);return;}
- const rows=getExpenses().map(x=>({user_id:user.id,name:x.name,amount:Number(x.amount),category:x.category||'Other',expense_date:new Date().toISOString().slice(0,10)}));
+ const today=new Date().toISOString().slice(0,10);\n  const rows=getExpenses().map(x=>({user_id:user.id,name:x.name,amount:Number(x.amount),category:x.category||'Other',expense_date:/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date||'')?x.date:today}));
  if(rows.length){const {error}=await studentSupabase.from('student_expenses').insert(rows);if(error)accountMessage('Expenses saved locally; cloud sync failed: '+error.message);}
 }
 async function syncOpportunitiesToCloud(){
@@ -682,7 +682,7 @@ function addExpense(){
   const amount=Number(document.getElementById('expenseAmount').value);
   const category=document.getElementById('expenseCategory').value;
   if(!name||!Number.isFinite(amount)||amount<=0){alert('Enter an expense name and a valid amount.');return;}
-  const expenses=getExpenses();expenses.push({name,amount,category,date:new Date().toLocaleDateString()});
+  const expenses=getExpenses();expenses.push({name,amount,category,date:new Date().toISOString().slice(0,10)});
   localStorage.setItem(EXPENSE_KEY,JSON.stringify(expenses));syncExpensesToCloud();
   document.getElementById('expenseName').value='';document.getElementById('expenseAmount').value='';
   renderBudget();
