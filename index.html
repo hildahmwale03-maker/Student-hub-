@@ -262,7 +262,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
       <button class="back" onclick="show('home')">← Home</button><h2>👤 Profile</h2>
       <div class="card" style="min-height:auto;margin-bottom:14px">
         <h3 style="margin-top:0">🔐 Student account</h3>
-        <p class="muted">Create an account or sign in to prepare your Student Hub profile for secure cloud storage. Supabase setup is required before account actions work.</p>
+        <p class="muted">Create an account or sign in to sync supported Student Hub data securely across your devices.</p>
         <p id="accountStatus" class="muted" aria-live="polite">Account service is not configured yet.</p>
         <label for="accountEmail">Email address</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:6px">
         <label for="accountPassword" style="display:block;margin-top:10px">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:6px">
@@ -282,7 +282,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
         <button class="row" onclick="show('opportunities')" style="width:100%;text-align:left"><b>💼 Opportunities</b><span>→</span></button>
         <button class="row" onclick="show('subjects')" style="width:100%;text-align:left"><b>📚 My subjects</b><span>→</span></button>
         <div class="row"><b>Settings</b><span>Saved on this device</span></div>
-        <div class="card" style="min-height:auto;margin-top:14px"><h3 style="margin-top:0">Your data</h3><p class="muted">Your information is stored in this browser on this device. Back it up before changing phones.</p><button onclick="exportData()" style="border:0;border-radius:12px;padding:11px 14px;background:#7137e8;color:#fff;font-weight:bold">⬇ Back up my data</button> <button onclick="document.getElementById('importFile').click()" style="border:1px solid #ddd;border-radius:12px;padding:11px 14px;background:#fff">⬆ Restore backup</button><input id="importFile" type="file" accept="application/json,.json" hidden onchange="importData(event)"><p id="backupMessage" class="muted" aria-live="polite"></p><button class="danger" onclick="clearAppData()" style="border-radius:12px;padding:10px 12px">Clear all app data</button></div>
+        <div class="card" style="min-height:auto;margin-top:14px"><h3 style="margin-top:0">Your data</h3><p class="muted">Your data is saved on this device. Sign in to sync supported data across devices, and keep a backup of important information.</p><button onclick="exportData()" style="border:0;border-radius:12px;padding:11px 14px;background:#7137e8;color:#fff;font-weight:bold">⬇ Back up my data</button> <button onclick="document.getElementById('importFile').click()" style="border:1px solid #ddd;border-radius:12px;padding:11px 14px;background:#fff">⬆ Restore backup</button><input id="importFile" type="file" accept="application/json,.json" hidden onchange="importData(event)"><p id="backupMessage" class="muted" aria-live="polite"></p><button class="danger" onclick="clearAppData()" style="border-radius:12px;padding:10px 12px">Clear all app data</button></div>
       </div>
     </section>
 
