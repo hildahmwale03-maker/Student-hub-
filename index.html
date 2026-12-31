@@ -51,8 +51,8 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
       <div class="hero">
         <div style="font-size:11px;color:#7137e8;font-weight:bold;margin-bottom:8px">💾 YOUR PROGRESS SAVES AUTOMATICALLY</div>
         <h2>Small steps today,<br>big wins tomorrow. ✨</h2>
-        <p>Daily progress &nbsp; <b>70%</b></p>
-        <div class="progress"><div class="bar"></div></div>
+        <p>Daily study progress &nbsp; <b id="homeStudyPercent">0%</b></p>
+        <div class="progress"><div id="homeStudyBar" class="bar" style="width:0%"></div></div>
       </div>
 
 
@@ -74,7 +74,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
 
       <div class="card" style="min-height:auto;background:#f7fbff;border:1px solid #dfefff;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;color:#2468c8;font-weight:bold">📊 YOUR DAY</div><h3 style="margin:6px 0">Your personalized focus</h3></div><span style="font-size:28px">🎯</span></div><div class="list" style="margin-top:10px"><div class="row" style="background:#fff"><div><b>Tasks remaining</b><br><small id="dayTasks">2 active</small></div><span>📝</span></div><div class="row" style="background:#fff"><div><b>Study progress</b><br><small id="dayStudy">16 / 45 minutes</small></div><span>📚</span></div></div><button onclick="show('tasks')" style="width:100%;margin-top:10px;border:0;border-radius:14px;padding:12px;background:#7137e8;color:#fff;font-weight:bold">🎯 Open today's priorities</button></div><div class="section-title"><h2>Today at a glance</h2><span class="see">See all</span></div>
       <div class="grid">
-        <div class="card study" onclick="show('study')" style="cursor:pointer"><div class="emoji">📚</div><h3>Study</h3><p>Math exam in 6 days<br>Study 45 min today</p><span class="pill">⏱ 45 min planned</span></div>
+        <div class="card study" onclick="show('study')" style="cursor:pointer"><div class="emoji">📚</div><h3>Study</h3><p>Plan your next session<br>Track your study time</p><span class="pill">⏱ 45 min planned</span></div>
         <div class="card tasks"><div class="emoji">📝</div><h3>Tasks</h3><p><span id="homeTaskSummary">1 due tomorrow<br>2 upcoming</span></p><span class="pill" onclick="show('tasks')" style="cursor:pointer">📅 View tasks</span></div>
         <div class="card money" onclick="show('money')" style="cursor:pointer"><div class="emoji">💰</div><h3>Money</h3><p>Weekly budget<br><span id="homeBudgetSummary">K0.00 / K200.00 spent</span></p><span class="pill" id="homeBudgetPercent">0% used</span></div>
         <div class="card opp" onclick="show('opportunities')" style="cursor:pointer"><div class="emoji">💼</div><h3>Opportunities</h3><p>Scholarship and career search tools</p><span class="pill">Explore opportunities</span></div>
@@ -100,10 +100,10 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
       <button class="back" onclick="show('home')">← Home</button>
       <h2>📚 Study Planner</h2>
       <div class="hero">
-        <h2 id="studyTitle">Mathematics Exam</h2>
-        <p id="studyMeta">6 days left · 45 minutes planned today</p>
-        <div class="progress"><div id="studyProgress" class="bar" style="width:35%"></div></div>
-        <p style="margin-top:10px"><b id="progressText">16 / 45 minutes completed</b></p>
+        <h2 id="studyTitle">Your Study Plan</h2>
+        <p id="studyMeta">Add a subject and exam date below to create your plan.</p>
+        <div class="progress"><div id="studyProgress" class="bar" style="width:0%"></div></div>
+        <p style="margin-top:10px"><b id="progressText">0 / 45 minutes completed</b></p>
       </div>
 
       <div class="section-title"><h2>Today's plan</h2></div>
@@ -456,7 +456,7 @@ function performSearch(q){
 }
 </script>
 <script>
-let timerSeconds = 25*60, timerInterval = null, completedMinutes = Number(localStorage.getItem('studentHubStudyMinutes') || 16);
+let timerSeconds = 25*60, timerInterval = null, completedMinutes = Number(localStorage.getItem('studentHubStudyMinutes') || 0);
 
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('activeScreen'));
@@ -470,7 +470,7 @@ function show(id){
   window.scrollTo(0,0);
 }
 
-function updateUnifiedDashboard(){const tasks=typeof getSavedTasks==='function'?getSavedTasks():[];const active=tasks.length?tasks.filter(t=>!t.done).length:document.querySelectorAll('#taskList .task-row:not(.done)').length;const a=document.getElementById('dayTasks');if(a)a.textContent=active+' active task'+(active===1?'':'s');const m=Number(localStorage.getItem('studentHubStudyMinutes')||16);const b=document.getElementById('dayStudy');if(b)b.textContent=Math.min(m,45)+' / 45 minutes';const c=document.getElementById('assistantMinutes');if(c)c.textContent=Math.max(30,90-active*15)+' minutes';}
+function updateUnifiedDashboard(){const tasks=typeof getSavedTasks==='function'?getSavedTasks():[];const active=tasks.filter(t=>!t.done).length;const a=document.getElementById('dayTasks');if(a)a.textContent=active+' active task'+(active===1?'':'s');const m=Number(localStorage.getItem('studentHubStudyMinutes')||0);const completed=Math.max(0,Math.min(m,45));const percent=Math.round(completed/45*100);const b=document.getElementById('dayStudy');if(b)b.textContent=completed+' / 45 minutes';const c=document.getElementById('assistantMinutes');if(c)c.textContent=Math.max(30,90-active*15)+' minutes';const homePercent=document.getElementById('homeStudyPercent');if(homePercent)homePercent.textContent=percent+'%';const homeBar=document.getElementById('homeStudyBar');if(homeBar)homeBar.style.width=percent+'%';const studyText=document.getElementById('progressText');if(studyText)studyText.textContent=completed+' / 45 minutes completed';const studyBar=document.getElementById('studyProgress');if(studyBar)studyBar.style.width=percent+'%';}
 function updateTaskCount(){
   const tasks=getSavedTasks();
   const active=tasks.length?tasks.filter(task=>!task.done).length:0;
