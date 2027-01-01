@@ -84,3 +84,21 @@ drop trigger if exists on_auth_user_created_student_profile on auth.users;
 create trigger on_auth_user_created_student_profile
   after insert on auth.users
   for each row execute procedure public.create_student_profile();
+-- Full-app cloud backup for tasks, study progress, goals, subjects and profile data.
+-- Safe to run repeatedly; each student can access only their own row.
+create table if not exists public.student_app_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.student_app_data enable row level security;
+
+drop policy if exists "Students manage their own app data" on public.student_app_data;
+create policy "Students manage their own app data" on public.student_app_data
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create index if not exists student_app_data_updated_at_idx
+  on public.student_app_data(updated_at desc);
