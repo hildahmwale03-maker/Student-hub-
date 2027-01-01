@@ -102,3 +102,14 @@ create policy "Students manage their own app data" on public.student_app_data
 
 create index if not exists student_app_data_updated_at_idx
   on public.student_app_data(updated_at desc);
+
+-- Table privileges are required in addition to RLS policies.
+-- RLS still limits each authenticated student to their own rows.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table
+  public.student_profiles,
+  public.student_budgets,
+  public.student_expenses,
+  public.student_opportunities,
+  public.student_app_data
+to authenticated;
