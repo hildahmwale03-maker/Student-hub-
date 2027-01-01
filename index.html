@@ -969,21 +969,22 @@ window.addEventListener('beforeinstallprompt',event=>{
 });
 if(installButton){
   installButton.addEventListener('click',async()=>{
-    if(studentHubInstallPrompt){
-      studentHubInstallPrompt.prompt();
-      await studentHubInstallPrompt.userChoice;
-      studentHubInstallPrompt=null;
+    if(typeof navigator.install === 'function'){
+      await navigator.install();
       installBanner.style.display='none';
-    }else{
-      alert('To add Student Hub to your phone: open this website in Chrome, tap the three dots (⋮), then choose “Add to Home screen” or “Install app”.');
+    }else if(studentHubInstallPrompt){
+      const promptEvent=studentHubInstallPrompt;
+      studentHubInstallPrompt=null;
+      await promptEvent.prompt();
+      await promptEvent.userChoice;
+      installBanner.style.display='none';
     }
   });
 }
 window.addEventListener('appinstalled',()=>{
   if(installBanner)installBanner.style.display='none';
 });
-if(!window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone){
-  // Keep a visible install shortcut; Chrome will offer its native install prompt when eligible.
+if(!window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone && typeof navigator.install === 'function'){
   showInstallHelp();
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
