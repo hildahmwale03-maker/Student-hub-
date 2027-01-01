@@ -1,68 +1,55 @@
 # Student Hub — Supabase setup
 
-The existing GitHub Pages app remains a static website. Supabase is an additional service for student authentication and cloud data; it does not replace GitHub Pages or remove the current app.
+Supabase provides student accounts and cloud data for the Student Hub website. GitHub Pages continues to host the app.
 
-## 1. Create a Supabase project
+## 1. Existing project
 
-1. Open https://supabase.com and sign in.
-2. Create a new project named **Student Hub**.
-3. Save the database password somewhere secure.
-4. Wait until the project is ready.
+This repository is already connected in its browser code to the Student Hub Supabase project. The public publishable key in index.html is intended for browser use; it is not a service-role or secret key.
 
-## 2. Create the database tables and security rules
+Project dashboard: https://supabase.com/dashboard/project/dqznwrrxiflmvgacxdvh
 
-1. In the Supabase dashboard, open **SQL Editor**.
-2. Choose **New query**.
-3. Open this repository's `supabase/schema.sql`, copy the entire file, and paste it into the SQL Editor.
-4. Run the query.
-5. Confirm that the four tables exist: `student_profiles`, `student_budgets`, `student_expenses`, and `student_opportunities`.
+Never put a service_role key, secret key, database password, or OpenAI API key in this public repository.
 
-The schema enables Row Level Security (RLS) and restricts each signed-in student to their own rows. Do not disable RLS.
+## 2. Database and security
 
-## 3. Connect the browser app
+For a fresh setup, open Supabase → SQL Editor and run the complete supabase/schema.sql file. It creates the profile, budget, expense, opportunity and full-app sync tables, enables Row Level Security, and restricts each student's records to their own account.
 
-1. In Supabase, open **Project Settings → API** (or **Data API / API Keys**, depending on the dashboard version).
-2. Copy the Project URL.
-3. Copy the publishable/anon public key. It is intended for browser use when RLS is correctly enabled.
-4. In GitHub, open `index.html` and choose Edit.
-5. Find these two constants near the Supabase script:
-   ```js
-   const SUPABASE_URL='YOUR_SUPABASE_PROJECT_URL';
-   const SUPABASE_ANON_KEY='YOUR_SUPABASE_ANON_PUBLIC_KEY';
-   ```
-6. Replace only the quoted placeholder values with your Project URL and publishable/anon key, then commit the change.
+The separate supabase/full_app_sync.sql file is retained as a small migration for older installations that already ran the original schema. It is safe to run if the student_app_data table has not yet been created.
 
-**Never put a Supabase service_role key, secret key, database password, or other private credential in `index.html` or any public GitHub file.**
+Do not disable Row Level Security. Do not expose private database credentials.
 
-## 4. Configure authentication URLs
+## 3. Authentication URL settings
 
-In Supabase **Authentication → URL Configuration**:
+In Supabase → Authentication → URL Configuration, confirm:
 
-- Set the Site URL to your published GitHub Pages address.
-- Add that same address to the Redirect URLs allow list.
-- For this repository the expected Pages address is `https://hildahmwale03-maker.github.io/Student-hub-/`, provided GitHub Pages is enabled for the `main` branch and repository root.
-- Keep email confirmation enabled if you want students to verify their email addresses.
+- Site URL: https://hildahmwale03-maker.github.io/Student-hub-/
+- Redirect URL allow list includes the same address.
 
-If you use password reset links, ensure the Pages URL is in the Redirect URLs allow list.
+Email confirmation may be enabled. If enabled, a new student must open the confirmation link sent to their email before they can sign in.
 
-## 5. Publish and test
+## 4. AI Study Tutor
 
-1. In GitHub, open **Settings → Pages**.
-2. Confirm deployment is from branch `main`, folder `/(root)`.
-3. Open the published app and refresh it. The service worker cache was versioned so the updated app shell can replace the older cached copy.
-4. Test creating an account with an email address you control, confirm the email if prompted, sign in, sign out, and request a password reset.
+The AI tutor calls the Supabase Edge Function named student-ai. Its source is supabase/functions/student-ai/index.ts, and the deployment instructions are in supabase/AI_TUTOR_SETUP.md.
 
-## Current implementation status
+The function requires a signed-in student and reads the private OPENAI_API_KEY from Supabase Function Secrets. Never paste that key into GitHub, the app HTML, or a chat message. API usage is billed separately from a ChatGPT subscription; keep a low spend limit and monitor usage.
 
-- The existing Student Hub site and its previous files are preserved. A pre-change copy is in `backups/index-before-supabase.html`.
-- Budget entries now have an Edit action; users can continue changing the budget limit and adding/deleting expenses.
-- The Opportunities screen now lets a student save an opportunity, record provider/deadline/link/notes, search saved opportunities, and track application status.
-- Student account sign-up, sign-in, password reset, and sign-out controls are present, but they remain inactive until the Project URL and public key are configured.
-- The SQL schema prepares secure cloud tables. Existing browser-only budgets, tasks, goals, subjects, and saved opportunities are not automatically migrated to Supabase yet; keep using the in-app backup feature until cloud sync is implemented and tested.
-- A live AI tutor is not configured by these changes. It requires a separate secure server-side service; never place an AI provider secret key in this public repository.
+## 5. Testing before public launch
 
-## Safety checklist
+Test the app on a real phone:
 
-- Do not share passwords, database passwords, service_role keys, or secret keys in chat.
-- Only use the publishable/anon key in the browser.
-- Keep RLS enabled and test with two different student accounts to confirm they cannot see each other's records.
+1. Create an account and confirm its email if prompted.
+2. Sign in, add a test task and a test budget entry, then sign out and back in.
+3. Sign in to the same account on a second device and confirm supported data appears there.
+4. Ask the AI tutor a simple question while signed in.
+5. Test with a separate account to ensure one student cannot see another student's information.
+6. Keep an in-app JSON backup of important data.
+
+Without signing in, app data stays in that browser on that device. Cloud sync, AI tutoring and external links require an internet connection.
+
+## 6. Publishing
+
+GitHub Actions deploys the root of the main branch to GitHub Pages. The live app is:
+
+https://hildahmwale03-maker.github.io/Student-hub-/
+
+The app includes a sitemap, robots.txt, privacy policy, terms, about and contact pages. Google indexing and AdSense approval are separate Google processes and are not guaranteed by deployment.
