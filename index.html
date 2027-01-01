@@ -978,13 +978,15 @@ if(installButton){
       await promptEvent.prompt();
       await promptEvent.userChoice;
       installBanner.style.display='none';
+    }else{
+      alert('To install Student Hub, open this page in Chrome, tap the three dots (⋮), then choose “Install app” or “Add to Home screen”.');
     }
   });
 }
 window.addEventListener('appinstalled',()=>{
   if(installBanner)installBanner.style.display='none';
 });
-if(!window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone && typeof navigator.install === 'function'){
+if(!window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone){
   showInstallHelp();
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
