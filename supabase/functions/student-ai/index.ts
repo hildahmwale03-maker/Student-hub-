@@ -57,10 +57,14 @@ Deno.serve(async (req: Request) => {
     });
     const result = await aiResponse.json();
     if (!aiResponse.ok) {
-      console.error("OpenAI tutor request failed:", aiResponse.status, result?.error?.type || result?.error?.code || "unknown");
+      const apiError = result?.error || {};
+      const safeMessage = typeof apiError.message === "string"
+        ? apiError.message.slice(0, 300)
+        : "No error message was provided by the AI service.";
+      console.error("OpenAI tutor request failed:", aiResponse.status, apiError.type || "unknown", apiError.code || "unknown", safeMessage);
       if (aiResponse.status === 429) return json({ error: "The AI tutor is temporarily busy or its usage limit has been reached. Please try again later." }, 429);
       if (aiResponse.status === 401) return json({ error: "The AI service key was rejected. Check the key in Supabase Secrets." }, 502);
-      return json({ error: "The AI tutor could not answer just now. Please try again in a moment." }, 502);
+      return json({ error: `AI service error (HTTP ${aiResponse.status}): ${safeMessage}` }, 502);
     }
     // The raw Responses API returns generated text inside output[].content[].
     // Also accept output_text if a future response wrapper provides that convenience field.
