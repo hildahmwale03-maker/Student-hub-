@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#7137e8"/><path d="M118 112h276v48H118zm0 92h276v48H118zm0 92h180v48H118z" fill="#fff"/><circle cx="366" cy="344" r="54" fill="#f3eaff"/><path d="m340 344 18 18 36-40" fill="none" stroke="#7137e8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a100ff"/><stop offset=".55" stop-color="#6516d9"/><stop offset="1" stop-color="#350078"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff36b"/><stop offset="1" stop-color="#ffb800"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<path d="M83 325Q170 287 256 330Q342 287 429 325L414 405Q334 370 256 423Q178 370 98 405Z" fill="#fff" stroke="#eee5ff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M256 330V419" stroke="#d8c5ff" stroke-width="7"/>
+<path d="M78 320Q164 278 256 323Q348 278 434 320L256 380Z" fill="url(#gold)" stroke="#fff0a8" stroke-width="7" stroke-linejoin="round"/>
+<path d="M152 213L256 161L360 213L256 266Z" fill="#fff" stroke="#e8dcff" stroke-width="6" stroke-linejoin="round"/>
+<path d="M190 238V277Q256 315 322 277V238L256 272Z" fill="#f5efff"/>
+<path d="M360 213V286" stroke="#ffdc38" stroke-width="9" stroke-linecap="round"/>
+<circle cx="360" cy="294" r="11" fill="#ffdc38"/>
+<path d="M256 76L270 113L307 127L270 141L256 178L242 141L205 127L242 113Z" fill="url(#gold)" stroke="#fff3a0" stroke-width="5" stroke-linejoin="round"/>
+</svg>
