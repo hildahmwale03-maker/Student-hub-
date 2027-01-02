@@ -386,13 +386,16 @@ let studentSupabase=null;
 let cloudLoadInProgress=false;
 function currentUserId(){return studentSupabase?.auth?.getUser().then(({data})=>data.user?.id||null);}
 const STUDENT_HUB_KEYS=['studentHubProfile','studentHubTasks','studentHubStudyMinutes','studentHubBudget','studentHubExpenses','studentHubGoals','studentHubSubjects','studentHubOpportunities'];
+const STUDENT_HUB_OWNER_KEY='studentHubCloudOwnerId';
+function clearStudentHubLocalData(){STUDENT_HUB_KEYS.forEach(key=>localStorage.removeItem(key));}
 let appDataSyncTimer=null;
 async function syncAllStudentData(force=false){
- if(!studentSupabase||(cloudLoadInProgress&&!force))return;
- const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
+ if(!studentSupabase||(cloudLoadInProgress&&!force))return false;
+ const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return false;
  const data={};STUDENT_HUB_KEYS.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
  const {error}=await studentSupabase.from('student_app_data').upsert({user_id:user.id,data,updated_at:new Date().toISOString()},{onConflict:'user_id'});
- if(error){console.error('Student Hub full-data sync failed',error);accountMessage('Some data is saved on this device, but full cloud sync needs the student_app_data database update.');}
+ if(error){console.error('Student Hub full-data sync failed',error);accountMessage('Some data is saved on this device, but full cloud sync needs the student_app_data database update.');return false;}
+ return true;
 }
 function scheduleStudentDataSync(){
  if(cloudLoadInProgress||!studentSupabase)return;
@@ -411,6 +414,8 @@ async function loadStudentCloudData(){
  if(!studentSupabase||cloudLoadInProgress)return;cloudLoadInProgress=true;
  try{
   const {data:{user}}=await studentSupabase.auth.getUser();if(!user)return;
+  const previousOwner=localStorage.getItem(STUDENT_HUB_OWNER_KEY);
+  if(previousOwner&&previousOwner!==user.id)clearStudentHubLocalData();
   const [p,b,e,o,appData]=await Promise.all([
    studentSupabase.from('student_profiles').select('*').eq('id',user.id).maybeSingle(),
    studentSupabase.from('student_budgets').select('*').eq('user_id',user.id).maybeSingle(),
@@ -419,7 +424,14 @@ async function loadStudentCloudData(){
    studentSupabase.from('student_app_data').select('data').eq('user_id',user.id).maybeSingle()
   ]);
   const err=[p,b,e,o,appData].find(x=>x.error);if(err)throw err.error;
-  if(appData.data?.data){STUDENT_HUB_KEYS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(appData.data.data,key))localStorage.setItem(key,String(appData.data.data[key]));});}else{await syncAllStudentData(true);}
+  if(appData.data?.data){
+   clearStudentHubLocalData();
+   STUDENT_HUB_KEYS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(appData.data.data,key))localStorage.setItem(key,String(appData.data.data[key]));});
+  }else{
+   const synced=await syncAllStudentData(true);
+   if(!synced)throw new Error('Could not safely sync this device data to your account.');
+  }
+  localStorage.setItem(STUDENT_HUB_OWNER_KEY,user.id);
    if(p.data){document.getElementById('profileName').value=p.data.display_name||'';document.getElementById('profileSchool').value=p.data.school||'';document.getElementById('userName').textContent=p.data.display_name||'Student';localStorage.setItem(STORAGE_KEY,JSON.stringify({name:p.data.display_name||'Student',school:p.data.school||''}));}
   if(b.data)localStorage.setItem(BUDGET_KEY,String(b.data.weekly_limit));
   if(e.data?.length)localStorage.setItem(EXPENSE_KEY,JSON.stringify(e.data.map(x=>({name:x.name,amount:Number(x.amount),category:x.category,date:x.expense_date,id:x.id}))));
@@ -454,9 +466,23 @@ function initStudentAccounts(){
  studentSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
  installStudentDataSync();
  studentSupabase.auth.getSession().then(({data,error})=>{if(error)accountMessage(error.message);else updateAccountUI(data.session);});
- studentSupabase.auth.onAuthStateChange((_event,session)=>updateAccountUI(session));
+ studentSupabase.auth.onAuthStateChange((event,session)=>updateAccountUI(session,event));
 }
-function updateAccountUI(session){const out=document.getElementById('accountSignOut');if(session){accountMessage('Signed in as '+session.user.email+'. Loading your cloud data…');if(out)out.hidden=false;loadStudentCloudData();}else{accountMessage('You are not signed in. Your existing device data remains available.');if(out)out.hidden=true;}}
+function updateAccountUI(session,event){
+ const out=document.getElementById('accountSignOut');
+ if(session){
+  accountMessage('Signed in as '+session.user.email+'. Loading your cloud data…');
+  if(out)out.hidden=false;
+  loadStudentCloudData();
+ }else{
+  if(event==='SIGNED_OUT'){
+   clearStudentHubLocalData();
+   localStorage.removeItem(STUDENT_HUB_OWNER_KEY);
+  }
+  accountMessage('You are not signed in. Your existing device data remains available.');
+  if(out)out.hidden=true;
+ }
+}
 async function studentSignUp(){
  if(!studentSupabase){accountMessage('Supabase is not configured yet.');return;}
  const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value,displayName=document.getElementById('profileName').value.trim();
@@ -485,8 +511,14 @@ async function studentResetPassword(){
 }
 async function studentSignOut(){
  if(!studentSupabase)return;
- try{const {error}=await studentSupabase.auth.signOut();if(error)throw error;accountMessage('You have signed out.');}
- catch(error){accountMessage('Sign-out failed: '+(error.message||'Please try again.'));}
+ if(cloudLoadInProgress){accountMessage('Your account data is still loading. Please wait a moment, then sign out again.');return;}
+ try{
+  const synced=await syncAllStudentData(true);
+  if(!synced){accountMessage('Your data could not be safely synced. You are still signed in; check your connection and try again.');return;}
+  const {error}=await studentSupabase.auth.signOut();
+  if(error)throw error;
+  accountMessage('You have signed out. Your synced data remains in your account.');
+ }catch(error){accountMessage('Sign-out failed: '+(error.message||'Please try again.'));}
 }
 window.addEventListener('DOMContentLoaded',initStudentAccounts);
 </script>
