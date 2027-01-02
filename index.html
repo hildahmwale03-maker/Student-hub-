@@ -69,7 +69,14 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
     <div><b style="display:block;color:#43218c;font-size:14px">Get Student Hub on your phone</b><span style="font-size:12px;color:#655b78">Add an app icon to your home screen for quick access.</span></div>
     <button id="installAppButton" type="button" style="border:0;border-radius:12px;padding:11px 14px;background:#7137e8;color:#fff;font-weight:bold;white-space:nowrap">Install</button>
   </div>
-  <div id="notificationPanel" role="status" aria-live="polite" style="display:none;margin:0 18px 12px;padding:12px 14px;border:1px solid #e7e0f7;border-radius:14px;background:#f8f5ff;color:#4f3588;font-size:13px">Notifications are not available yet. Check the Tasks page for your deadlines.</div>
+  <div id="notificationPanel" role="region" aria-label="Student Hub notifications" style="display:none;margin:0 18px 12px;padding:14px;border:1px solid #e7e0f7;border-radius:14px;background:#f8f5ff;color:#4f3588;font-size:13px">
+    <b style="display:block;margin-bottom:6px">Student Hub notifications</b>
+    <p style="margin:0 0 10px">Allow notifications to receive Student Hub updates even when this website is closed.</p>
+    <button id="enablePushButton" type="button" style="width:100%;border:0;border-radius:11px;padding:11px;background:#7137e8;color:#fff;font-weight:bold">🔔 Enable notifications</button>
+    <button id="testPushButton" type="button" style="width:100%;margin-top:7px;border:1px solid #d9c9ff;border-radius:11px;padding:10px;background:#fff;color:#5932a3;font-weight:bold">Send a test notification</button>
+    <button id="disablePushButton" type="button" style="width:100%;margin-top:7px;border:1px solid #ddd;border-radius:11px;padding:10px;background:#fff;color:#555">Turn off notifications on this device</button>
+    <p id="pushStatus" role="status" aria-live="polite" style="margin:9px 0 0">Sign in, then enable notifications on this device.</p>
+  </div>
   <div id="searchBox" class="searchbox"><input id="searchInput" type="search" placeholder="Search Student Hub..." oninput="performSearch(this.value)"><div id="searchResults"></div></div>
 
   <main>
@@ -1023,5 +1030,80 @@ if(!window.matchMedia('(display-mode: standalone)').matches && !window.navigator
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
-</body>
+
+<script>
+const STUDENT_PUSH_PUBLIC_FUNCTION = "student-push";
+function setPushStatus(message){const el=document.getElementById("pushStatus");if(el)el.textContent=message;}
+async function callStudentPush(action, extra={}){
+  if(!studentSupabase)throw new Error("Please sign in to your Student Hub account first.");
+  const {data:{session},error:sessionError}=await studentSupabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session)throw new Error("Please sign in to your Student Hub account first.");
+  const {data,error}=await studentSupabase.functions.invoke(STUDENT_PUSH_PUBLIC_FUNCTION,{
+    body:{action,...extra},
+    headers:{Authorization:"Bearer "+session.access_token}
+  });
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  return data;
+}
+function pushKeyBytes(value){
+  const padded=value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4);
+  const raw=atob(padded);
+  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function enableStudentPush(){
+  const button=document.getElementById("enablePushButton");
+  if(button)button.disabled=true;
+  try{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw new Error("This browser does not support background notifications. Try Chrome on Android.");
+    if(!window.isSecureContext)throw new Error("Notifications require the secure Student Hub website.");
+    if(Notification.permission==="denied")throw new Error("Notifications are blocked in your browser settings. Allow them for Student Hub, then try again.");
+    setPushStatus("Preparing secure notifications…");
+    const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+    if(permission!=="granted")throw new Error("Notification permission was not allowed.");
+    const registration=await navigator.serviceWorker.register("./sw.js",{scope:"./"});
+    const config=await callStudentPush("config");
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:pushKeyBytes(config.publicKey)
+      });
+    }
+    await callStudentPush("subscribe",{subscription:subscription.toJSON()});
+    setPushStatus("Notifications are enabled on this device. Tap “Send a test notification” to check them.");
+  }catch(error){setPushStatus(error.message||"Could not enable notifications. Please try again.");}
+  finally{if(button)button.disabled=false;}
+}
+async function sendStudentPushTest(){
+  const button=document.getElementById("testPushButton");
+  if(button)button.disabled=true;
+  try{
+    setPushStatus("Sending a test notification…");
+    const result=await callStudentPush("test");
+    setPushStatus(result.message||"Test notification sent.");
+  }catch(error){setPushStatus(error.message||"The test notification could not be sent.");}
+  finally{if(button)button.disabled=false;}
+}
+async function disableStudentPush(){
+  const button=document.getElementById("disablePushButton");
+  if(button)button.disabled=true;
+  try{
+    if(!("serviceWorker" in navigator))throw new Error("Service workers are not available in this browser.");
+    const registration=await navigator.serviceWorker.getRegistration("./");
+    const subscription=registration?await registration.pushManager.getSubscription():null;
+    if(subscription){
+      await callStudentPush("unsubscribe",{endpoint:subscription.endpoint});
+      await subscription.unsubscribe();
+    }
+    setPushStatus("Notifications are turned off on this device.");
+  }catch(error){setPushStatus(error.message||"Could not turn notifications off.");}
+  finally{if(button)button.disabled=false;}
+}
+document.getElementById("enablePushButton")?.addEventListener("click",enableStudentPush);
+document.getElementById("testPushButton")?.addEventListener("click",sendStudentPushTest);
+document.getElementById("disablePushButton")?.addEventListener("click",disableStudentPush);
+</script>
+\n</body>
 </html>
