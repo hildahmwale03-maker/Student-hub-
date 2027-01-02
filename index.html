@@ -63,12 +63,13 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
 <div class="phone">
   <header>
     <div class="hello"><div class="avatar">👩🏾</div><div><h1>Good morning, <span id="userName">Student</span>! 👋</h1><p class="sub">You've got great things to do today!</p></div></div>
-    <div class="icons"><button class="iconbtn" type="button" onclick="toggleSearch()" aria-label="Search">🔎</button><button class="iconbtn" type="button" onclick="alert('Notifications are not available yet. Check the Tasks page for your deadlines.')">🔔</button></div>
+    <div class="icons"><button class="iconbtn" type="button" onclick="toggleSearch()" aria-label="Search">🔎</button><button class="iconbtn" type="button" onclick="toggleNotifications()" aria-label="Notifications" aria-expanded="false" aria-controls="notificationPanel">🔔</button></div>
   </header>
   <div id="installAppBanner" style="display:none;margin:0 18px 14px;padding:13px 15px;border-radius:16px;background:#f2ecff;border:1px solid #e4d8ff;align-items:center;justify-content:space-between;gap:12px">
     <div><b style="display:block;color:#43218c;font-size:14px">Get Student Hub on your phone</b><span style="font-size:12px;color:#655b78">Add an app icon to your home screen for quick access.</span></div>
     <button id="installAppButton" type="button" style="border:0;border-radius:12px;padding:11px 14px;background:#7137e8;color:#fff;font-weight:bold;white-space:nowrap">Install</button>
   </div>
+  <div id="notificationPanel" role="status" aria-live="polite" hidden style="margin:0 18px 12px;padding:12px 14px;border:1px solid #e7e0f7;border-radius:14px;background:#f8f5ff;color:#4f3588;font-size:13px">Notifications are not available yet. Check the Tasks page for your deadlines.</div>
   <div id="searchBox" class="searchbox"><input id="searchInput" type="search" placeholder="Search Student Hub..." oninput="performSearch(this.value)"><div id="searchResults"></div></div>
 
   <main>
@@ -160,7 +161,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
       <div class="section-title"><h2>Start a session</h2></div>
       <div class="card study" style="min-height:auto">
         <h3>⏱️ Focus session</h3>
-        <p id="timer" style="font-size:32px;font-weight:bold;margin:12px 0">25:00</p>
+        <p id="timer" style="font-size:32px;font-weight:bold;margin:12px 0" aria-live="off">25:00</p><p id="timerStatus" class="muted" aria-live="polite">Ready for a 25-minute focus session.</p>
         <button onclick="startTimer()" style="border:0;border-radius:14px;padding:12px 18px;background:#7137e8;color:white;font-weight:bold">▶ Start</button>
         <button onclick="resetTimer()" style="border:0;border-radius:14px;padding:12px 18px;margin-left:6px">Reset</button>
       </div>
@@ -260,7 +261,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
       <div class="card money" style="min-height:auto">
         <h3>Weekly budget (ZMW)</h3>
         <label for="budgetLimit">Your weekly limit (K)</label>
-        <input id="budgetLimit" type="number" min="0" step="0.01" value="200" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin:9px 0">
+        <input id="budgetLimit" type="number" min="0" step="0.01" value="200" oninput="previewBudget()" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin:9px 0">
         <button onclick="saveBudget()" style="border:0;border-radius:12px;padding:11px 15px;background:#7137e8;color:white;font-weight:bold">Save budget</button>
         <div class="grid" style="margin-top:14px">
           <div class="row"><div><small>Spent this week</small><br><b id="budgetSpent">K0.00</b></div></div>
@@ -693,6 +694,22 @@ function currentWeekStartKey(){
   today.setDate(today.getDate()-mondayOffset);
   return localDateKey(today);
 }
+function previewBudget(){
+  const input=document.getElementById('budgetLimit');
+  if(!input)return;
+  const budget=Number(input.value);
+  if(input.value.trim()===''||!Number.isFinite(budget)||budget<0)return;
+  const todayKey=localDateKey(),weekStartKey=currentWeekStartKey();
+  const spent=getExpenses().filter(item=>typeof item.date==='string'&&item.date>=weekStartKey&&item.date<=todayKey).reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const remaining=budget-spent;
+  document.getElementById('budgetRemaining').textContent=money(remaining);
+  document.getElementById('budgetBar').style.width=Math.min(100,budget>0?spent/budget*100:0)+'%';
+  document.getElementById('budgetStatus').textContent=remaining<0?'You are over budget by '+money(Math.abs(remaining))+'.':remaining===0?'You have used your full budget.':'You have '+money(remaining)+' left in your budget.';
+  const homeSummary=document.getElementById('homeBudgetSummary'),homePercent=document.getElementById('homeBudgetPercent');
+  const percent=budget>0?Math.round(spent/budget*100):(spent>0?100:0);
+  if(homeSummary)homeSummary.textContent=money(spent)+' / '+money(budget)+' spent';
+  if(homePercent)homePercent.textContent=percent+'% used';
+}
 function renderBudget(){
   const budget=Number(localStorage.getItem(BUDGET_KEY) || 200);
   const expenses=getExpenses();
@@ -945,13 +962,24 @@ function renderTimer(){
 }
 function startTimer(){
   if(timerInterval) return;
+  const status=document.getElementById('timerStatus');
+  if(status)status.textContent='Focus session running. Your countdown has started.';
+  renderTimer();
   timerInterval = setInterval(()=>{
-    if(timerSeconds <= 0){ clearInterval(timerInterval); timerInterval=null; completedMinutes=Math.min(45,completedMinutes+25); localStorage.setItem('studentHubStudyMinutes',String(completedMinutes)); updateUnifiedDashboard(); alert('Great job! Your 25-minute focus session has been added to your study progress. 🎉'); return; }
+    if(timerSeconds <= 0){ clearInterval(timerInterval); timerInterval=null; completedMinutes=Math.min(45,completedMinutes+25); localStorage.setItem('studentHubStudyMinutes',String(completedMinutes)); updateUnifiedDashboard(); if(status)status.textContent='Session complete! 25 minutes added to your study progress.'; alert('Great job! Your 25-minute focus session has been added to your study progress. 🎉'); return; }
     timerSeconds--; renderTimer();
   },1000);
 }
 function resetTimer(){
   clearInterval(timerInterval); timerInterval=null; timerSeconds=25*60; renderTimer();
+  const status=document.getElementById('timerStatus');if(status)status.textContent='Timer reset. Ready for another focus session.';
+}
+function toggleNotifications(){
+  const panel=document.getElementById('notificationPanel');
+  const button=document.querySelector('button[aria-controls="notificationPanel"]');
+  if(!panel)return;
+  panel.hidden=!panel.hidden;
+  if(button)button.setAttribute('aria-expanded',String(!panel.hidden));
 }
 </script>
 <script>
