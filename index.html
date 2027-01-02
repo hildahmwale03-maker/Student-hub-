@@ -31,7 +31,7 @@
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#171923}
-  .phone{max-width:430px;margin:0 auto;min-height:100vh;background:#fff;padding-bottom:82px}
+  .phone{max-width:430px;margin:0 auto;min-height:100vh;background:#fff;padding-bottom:112px}
   header{padding:24px 20px 14px;display:flex;justify-content:space-between;align-items:center}
   .hello{display:flex;gap:12px;align-items:center}
   .avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#eee,#ddd);display:grid;place-items:center;font-size:24px}
@@ -963,16 +963,19 @@ function renderTimer(){
 function startTimer(){
   if(timerInterval) return;
   const status=document.getElementById('timerStatus');
+  const button=document.querySelector('#study button[onclick="startTimer()"]');
   if(status)status.textContent='Focus session running. Your countdown has started.';
+  if(button){button.textContent='▶ Running';button.setAttribute('aria-label','Focus timer running');}
   renderTimer();
   timerInterval = setInterval(()=>{
-    if(timerSeconds <= 0){ clearInterval(timerInterval); timerInterval=null; completedMinutes=Math.min(45,completedMinutes+25); localStorage.setItem('studentHubStudyMinutes',String(completedMinutes)); updateUnifiedDashboard(); if(status)status.textContent='Session complete! 25 minutes added to your study progress.'; alert('Great job! Your 25-minute focus session has been added to your study progress. 🎉'); return; }
+    if(timerSeconds <= 0){ clearInterval(timerInterval); timerInterval=null; completedMinutes=Math.min(45,completedMinutes+25); localStorage.setItem('studentHubStudyMinutes',String(completedMinutes)); updateUnifiedDashboard(); if(status)status.textContent='Session complete! 25 minutes added to your study progress.'; if(button){button.textContent='▶ Start';button.setAttribute('aria-label','Start focus timer');} alert('Great job! Your 25-minute focus session has been added to your study progress. 🎉'); return; }
     timerSeconds--; renderTimer();
   },1000);
 }
 function resetTimer(){
   clearInterval(timerInterval); timerInterval=null; timerSeconds=25*60; renderTimer();
   const status=document.getElementById('timerStatus');if(status)status.textContent='Timer reset. Ready for another focus session.';
+  const button=document.querySelector('#study button[onclick="startTimer()"]');if(button){button.textContent='▶ Start';button.setAttribute('aria-label','Start focus timer');}
 }
 function toggleNotifications(){
   const panel=document.getElementById('notificationPanel');
