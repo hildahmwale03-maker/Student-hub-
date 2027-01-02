@@ -69,7 +69,7 @@ input,select,textarea{font:inherit}button:focus-visible,a:focus-visible,input:fo
     <div><b style="display:block;color:#43218c;font-size:14px">Get Student Hub on your phone</b><span style="font-size:12px;color:#655b78">Add an app icon to your home screen for quick access.</span></div>
     <button id="installAppButton" type="button" style="border:0;border-radius:12px;padding:11px 14px;background:#7137e8;color:#fff;font-weight:bold;white-space:nowrap">Install</button>
   </div>
-  <div id="notificationPanel" role="status" aria-live="polite" hidden style="margin:0 18px 12px;padding:12px 14px;border:1px solid #e7e0f7;border-radius:14px;background:#f8f5ff;color:#4f3588;font-size:13px">Notifications are not available yet. Check the Tasks page for your deadlines.</div>
+  <div id="notificationPanel" role="status" aria-live="polite" style="display:none;margin:0 18px 12px;padding:12px 14px;border:1px solid #e7e0f7;border-radius:14px;background:#f8f5ff;color:#4f3588;font-size:13px">Notifications are not available yet. Check the Tasks page for your deadlines.</div>
   <div id="searchBox" class="searchbox"><input id="searchInput" type="search" placeholder="Search Student Hub..." oninput="performSearch(this.value)"><div id="searchResults"></div></div>
 
   <main>
@@ -981,8 +981,9 @@ function toggleNotifications(){
   const panel=document.getElementById('notificationPanel');
   const button=document.querySelector('button[aria-controls="notificationPanel"]');
   if(!panel)return;
-  panel.hidden=!panel.hidden;
-  if(button)button.setAttribute('aria-expanded',String(!panel.hidden));
+  const isOpen=panel.style.display!=='none';
+  panel.style.display=isOpen?'none':'block';
+  if(button)button.setAttribute('aria-expanded',String(!isOpen));
 }
 </script>
 <script>
